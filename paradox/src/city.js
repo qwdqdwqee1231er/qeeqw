@@ -268,7 +268,7 @@ function buildLayout(ci, cj, arena) {
     if (ci < 0) box(-HALF + 1, cz, 2, G, -6, 5, { m: T.concrete, t: 0x9d9d99 }); if (ci === N - 1) box(HALF - 1, cz, 2, G, -6, 5, { m: T.concrete, t: 0x9d9d99 });
     for (const i of br) { const X = line(i), lo = Math.max(c.xa, X - 10), hi = Math.min(c.xb, X + 10); deck(lo, hi, a, b, 0, 0, 1, A, { th: 1.1, m: T.asphalt, t: 0xffffff, mark: 1 }); const sx = i === ci ? 1 : -1; box(X + sx * 9.4, cz, 0.5, b - a, 0, 1.1, { m: T.concrete, t: 0xd0d0cc, top: T.concrete }); arch(X + sx * 9.9, a, b); }
     const spans = []; let p = c.xa; for (const i of [ci, ci + 1]) { if (!br.includes(i) && i !== HW) continue; const X = line(i); if (i === ci) p = X + 10; else spans.push([p, X - 10]); } if (!spans.length) spans.push([p, c.xb]);
-    for (const [l, h] of spans) for (const z of [a - 0.4, b + 0.4]) box((l + h) / 2, z, h - l, 0.5, -3, 1.0, { m: T.concrete, t: 0xb9b9b5, top: T.concrete });
+    for (const [l, h] of spans) for (const z of [a - 0.4, b + 0.4]) box((l + h) / 2, z, h - l, 0.5, -6, 1.0, { m: T.concrete, t: 0xb9b9b5, top: T.concrete });
   }
   function arch(x, a, b) { const n = 10, L = b - a; for (let k = 0; k < n; k++) { const h = t => 12 * Math.sin(Math.PI * t), z = a + L * (k + 0.5) / n; const y = h((k + 0.5) / n); box(x, z, 0.8, L / n + 0.4, y, y + 1.3, { solid: false, m: T.plain, t: 0xd8dadb, top: T.plain, tt: 0xd8dadb }); if (k % 2) box(x, z, 0.18, 0.18, 0, y, { solid: false, m: T.plain, t: 0xd8dadb, lod: 1 }); } }
   function sea() {
@@ -311,6 +311,7 @@ function streets(c, box, R) { // фонари и светофоры по ули�
   }
 }
 function arenaLayout(lv, box, deck, c) {
+  { const [ox, oz] = lv.origin, [hx, hz] = lv.half; for (let x = -hx + 8; x <= hx - 7; x += 17.4) for (const s of [-1, 1]) c.lamps.push([ox + x, oz + s * (hz + 1.4), s < 0 ? 0 : Math.PI]); for (let z = -hz + 14; z < hz - 10; z += 19) for (const s of [-1, 1]) c.lamps.push([ox + s * (hx + 1.4), oz + z, -s * Math.PI / 2]); } // фонари стоят за стенами арены и на езду не влияют
   const [ox, oz] = lv.origin;
   for (const w of lv.walls) box(ox + w[0], oz + w[1], w[2], w[3], w[4] ?? 0, w[5] ?? 4, { m: w[6] ?? T.concrete, t: w[7] ?? 0xb7b9ba, top: T.concrete, tt: 0x777b7e });
   for (const d of lv.decks || []) deck(ox + d[0], ox + d[1], oz + d[2], oz + d[3], d[4], d[5], d[6], METAL, { th: 0.5, m: T.metal, t: 0xb9bec2 });

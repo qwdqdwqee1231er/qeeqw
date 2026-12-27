@@ -435,7 +435,7 @@ export class World {
   }
   // ---------- краш-тест: разгон до заданной скорости и удар. what: wall, offset, pole, car
   launch(kmh, what) {
-    this.S.set(this.init); this.SI.set(this.initI); const v = kmh / 3.6, S = this.S, { x, z } = TEST, X = { wall: x, offset: x + 55.1, pole: x + 85, car: x }[what], Z = { wall: z - 163, offset: z - 148.5, pole: z - 139.4, car: z - 120 }[what];
+    this.S.set(this.init); this.SI.set(this.initI); const v = kmh / 3.6, S = this.S, { x, z } = TEST, X = { wall: x, offset: x + 55.8, pole: x + 85, car: x }[what], Z = { wall: z - 163, offset: z - 148.5, pole: z - 139.4, car: z - 120 }[what];
     this.place(X, Z + Math.max(20, v * 1.1) + this.spec.body.L / 2, Math.PI, v); S[W.test] = 1; for (let i = 0; i < 16; i++) S[OB + i * B.size] = 0;
     if (what === 'car') { const t = OT + NT * T.size; S[t] = 3; S[t + T.type] = 0; S[t + T.e] = -1; S[t + T.x] = x; S[t + T.y] = 0; S[t + T.z] = Z - 2.4; S[t + T.yaw] = Math.PI / 2; S[t + T.key] = -1; S[t + T.hue] = 0.4; }
     this.head = 0; this.ev.length = 0; this.snap();
