@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Решта, обмін валют</title>
+<meta name="claude:search" content="Website of a currency exchange office in Ukrainian. Visitors calculate how many hryvnias they get or pay, compare buy and sell rates for five currencies, and read what to check at the cash desk. Pink banknote-engraving look with interactive 3D metal coins. Also: money exchange landing page, currency converter, rates board.">
+<meta name="description" content="Обмін валют: калькулятор, курси купівлі й продажу, поради перед візитом до каси.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=Unbounded:wght@500;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;
+--field:light-dark(#ffb3c7,#560d27);--ink:light-dark(#3a0616,#ffe6ec);--soft:light-dark(#7a3047,#e0a5b5);
+--paper:light-dark(#fff,#26040f);--line:light-dark(#f0cfd8,#5c2134);--deep:light-dark(#3a0616,#160108);
+--sun:#ffdc3a;--wine:#3a0616}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;background:var(--field);color:var(--ink);font:17px/1.55 "Golos Text",system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip}
+h1,h2,h3,.logo{font-family:Unbounded,"Golos Text",system-ui,sans-serif;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,4.3vw,52px);font-weight:700;letter-spacing:-.03em}
+h2{font-size:clamp(28px,3.4vw,42px);font-weight:700;letter-spacing:-.03em}
+h3{font-size:20px;font-weight:500;letter-spacing:-.01em}
+p{margin:0;max-width:62ch}a{color:inherit}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+.w{width:min(1240px,100% - clamp(32px,10vw,128px));margin-inline:auto}
+section{padding-block:clamp(56px,8vw,104px)}
+
+header{position:relative;z-index:2;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 28px;padding-block:18px}
+.logo{font-weight:800;font-size:24px;letter-spacing:-.04em;text-decoration:none}
+nav{display:flex;flex-wrap:wrap;gap:0 24px}nav a{padding-block:10px;font-weight:500;text-decoration:none}nav a:hover{text-decoration:underline;text-underline-offset:5px}
+
+.hero{position:relative;overflow:clip;background:var(--field)}
+.hero>svg{position:absolute;right:-12vw;top:50%;translate:0 -50%;width:max(860px,78vw);aspect-ratio:1;fill:none;stroke:light-dark(#fff,#ff9db6);stroke-width:.7;opacity:.6}
+:root[data-theme=dark] .hero>svg{opacity:.2}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .hero>svg{opacity:.2}}
+.hg{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:32px;align-items:center;padding-block:20px clamp(48px,6vw,80px)}
+.hg h1+p{margin:16px 0 26px;font-size:18px;color:light-dark(#5d1a30,#f3c6d2)}
+.show{position:relative;align-self:stretch;min-height:560px;margin-right:calc(clamp(16px,5vw,64px)*-1)}
+canvas{position:absolute;inset:-110px 0 -130px -70px;width:calc(100% + 70px + max(0px,50vw - 620px));height:calc(100% + 240px);opacity:0;transition:opacity .5s}
+.on canvas{opacity:1}.on .flat{opacity:0}
+.flat{position:absolute;left:50%;top:50%;translate:-50% -50%;width:min(62%,340px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font:800 clamp(90px,14vw,170px)/1 Unbounded,system-ui,sans-serif;color:#7d6212;background:radial-gradient(circle,#ffe9a3 0 58%,#c99a27 59% 61%,#f6cf62 62% 90%,#a87a14 91%);box-shadow:18px 26px 40px #3a061640;transition:opacity .4s}
+
+form{position:relative;z-index:1;background:var(--paper);border-radius:28px;padding:clamp(18px,2.4vw,28px);max-width:560px;box-shadow:0 24px 50px -18px #3a061655}
+fieldset{border:0;margin:0 0 16px;padding:0;display:flex;gap:6px}
+legend,.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.seg{background:light-dark(#ffe6ec,#430a1f);border-radius:16px;padding:5px}
+fieldset label{flex:1;position:relative;display:grid;place-items:center;min-height:46px;border-radius:12px;font-weight:600;cursor:pointer;text-align:center;line-height:1.2}
+.cur label{border:1.5px solid var(--line)}
+fieldset input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+fieldset label:hover{background:light-dark(#fff1f4,#551329)}
+fieldset label:has(:checked){background:var(--ink);color:var(--paper);border-color:var(--ink)}
+fieldset label:has(:focus-visible){outline:3px solid var(--ink);outline-offset:2px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.box{border:1.5px solid var(--line);border-radius:16px;padding:10px 16px 8px}.box:focus-within{border-color:var(--ink)}
+.box label{font-size:14px;color:var(--soft)}
+.box div{display:flex;align-items:baseline;gap:8px}
+.box input{flex:1;width:0;border:0;background:none;padding:2px 0;font:600 clamp(22px,2.3vw,28px)/1.3 "Golos Text",system-ui,sans-serif;outline:0}
+.box span{font-weight:600;color:var(--soft)}
+.sum{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-top:16px}
+#msg{flex:1 1 180px;font-size:15px;line-height:1.4}
+.go{min-height:50px;border:0;border-radius:14px;padding:0 22px;background:var(--sun);color:var(--wine);font-weight:600;transition:scale .2s}.go:hover{scale:1.03}.go:active{scale:.98}
+.note{margin-top:14px;font-size:14px;color:light-dark(#5d1a30,#f3c6d2)}
+
+.rates{background:var(--paper)}
+.top{display:grid;grid-template-columns:1fr 1fr;gap:16px 48px;align-items:end;margin-bottom:28px}.top p{color:var(--soft)}
+table{width:100%;border-collapse:collapse}
+th{font-size:14px;font-weight:500;color:var(--soft);text-align:right;padding:10px 0 10px 12px}
+td{padding:16px 0 16px 12px;border-top:1.5px solid var(--line);text-align:right;font-size:clamp(20px,2.7vw,32px);font-weight:500;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;padding-left:0}th:last-child,td:last-child{width:30%;padding-left:clamp(12px,4vw,56px)}
+td button{display:flex;align-items:center;gap:16px;min-height:48px;border:0;background:none;padding:0;text-align:left;font-size:17px;font-weight:600;line-height:1.25}
+td button:hover b{text-decoration:underline;text-underline-offset:4px}td button b{font-weight:600}td button small{display:block;font-size:14px;font-weight:400;color:var(--soft)}
+td i{flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:50%;font:700 18px/1 Unbounded,system-ui,sans-serif;color:var(--wine);background:var(--c);box-shadow:inset 0 0 0 3px #fff8,inset 0 0 0 4.5px #3a061633}
+tr.sel td{background:linear-gradient(light-dark(#fff3b8,#4a2414) 0 0)}tr.sel td:first-child{box-shadow:-14px 0 light-dark(#fff3b8,#4a2414)}tr.sel td:last-child{box-shadow:14px 0 light-dark(#fff3b8,#4a2414)}
+.bar{display:block;height:10px;border-radius:5px;background:light-dark(#ff7d9f,#ff7d9f);margin-left:auto}
+.gap{display:block;font-size:15px;font-weight:400;margin-bottom:6px}
+
+.tips{background:var(--deep);color:#ffe6ec}
+.tg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(24px,4vw,56px);margin-top:36px}
+.tg p{margin-top:10px;color:#f0bccb}
+.art{height:270px;display:grid;place-items:center;margin-bottom:22px}.art svg{width:100%;max-height:100%;overflow:visible}
+.slip{width:min(230px,100%);background:#fff;color:var(--wine);padding:20px 20px 30px;font-size:15px;line-height:1.35;rotate:3deg;
+--z:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/14px 100%;mask:var(--z)}
+.slip b{display:block;font:700 17px Unbounded,system-ui,sans-serif;margin-bottom:10px}
+.slip dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 0}.slip dd{margin:0;text-align:right;font-weight:600;overflow-wrap:anywhere}
+.slip dt:last-of-type,.slip dd:last-of-type{border-top:1.5px dashed #3a061666;padding-top:8px}
+
+.find{background:var(--sun);color:var(--wine);padding-bottom:28px}
+.fg{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:24px 40px;margin-top:32px}
+.fg dt{font-size:15px}.fg dd{margin:4px 0 0;font:500 clamp(19px,2vw,26px)/1.25 Unbounded,system-ui,sans-serif;letter-spacing:-.02em}
+footer{display:flex;flex-wrap:wrap;gap:8px 28px;justify-content:space-between;margin-top:clamp(48px,7vw,88px);padding-top:18px;border-top:1.5px solid #3a061640;font-size:15px}
+
+@media(max-width:820px){
+.hg{grid-template-columns:minmax(0,1fr);gap:0}.txt{display:contents}.hg h1+p{margin:12px 0 0}
+.show{order:1;min-height:clamp(300px,58vw,440px);margin-inline:-16px}form,.note{order:2}form{max-width:none}
+.top,.tg{grid-template-columns:minmax(0,1fr)}.tg{gap:44px}.art{height:220px;justify-items:start}.art svg{width:min(340px,100%)}.fg{grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr))}}
+@media(min-width:561px) and (max-width:820px){.tg>div{display:grid;grid-template-columns:240px minmax(0,1fr);grid-template-rows:auto 1fr;column-gap:32px}.art{grid-row:span 2;height:180px;margin:0}}
+@media(max-width:560px){nav{gap:0 18px;font-size:16px}
+td button{gap:10px}td button small{display:none}td i{width:36px;height:36px;font-size:14px}th:last-child,td:last-child{width:24%}.gap{font-size:14px}.pair{grid-template-columns:minmax(0,1fr)}.go{width:100%}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="hero" id="top">
+<svg viewBox="0 0 600 600" aria-hidden="true"><path id="rose"/></svg>
+<header class="w"><a class="logo" href="#top">Решта</a><nav aria-label="Розділи"><a href="#rates">Курси</a><a href="#tips">Перед обміном</a><a href="#find">Контакти</a></nav></header>
+<main class="w hg">
+<div class="txt">
+<h1>Обмін валют: порахуйте суму до візиту</h1>
+<p>Оберіть валюту та впишіть суму в будь-яке поле. Друге порахується саме.</p>
+<form id="calc" autocomplete="off">
+<fieldset class="seg"><legend>Що робите</legend>
+<label><input type="radio" name="mode" id="m-sell" value="sell">Здаю валюту</label>
+<label><input type="radio" name="mode" id="m-buy" value="buy">Купую валюту</label></fieldset>
+<fieldset class="cur" id="curs"><legend>Валюта</legend></fieldset>
+<div class="pair">
+<div class="box"><label for="give">Віддаєте</label><div><input id="give" inputmode="decimal" aria-describedby="msg"><span id="giveU"></span></div></div>
+<div class="box"><label for="get">Отримуєте</label><div><input id="get" inputmode="decimal" aria-describedby="msg"><span id="getU"></span></div></div>
+</div>
+<div class="sum"><p id="msg" role="status"></p><button class="go">Скопіювати розрахунок</button></div>
+</form>
+<p class="note">Курси, адреса, години й телефон на сторінці наведені як зразок.</p>
+</div>
+<div class="show" id="show"><div class="flat" id="flat" aria-hidden="true"></div><canvas id="cv" aria-hidden="true"></canvas></div>
+</main>
+</div>
+
+<section class="rates" id="rates"><div class="w">
+<div class="top"><h2>Курси до гривні</h2><p>«Купуємо»: стільки гривень ви отримаєте за одиницю валюти. «Продаємо»: стільки заплатите, щоб її купити. Що менша різниця, то вигідніший обмін.</p></div>
+<table><thead><tr><th scope="col">Валюта</th><th scope="col">Купуємо</th><th scope="col">Продаємо</th><th scope="col">Різниця</th></tr></thead><tbody id="rows"></tbody></table>
+</div></section>
+
+<section class="tips" id="tips"><div class="w">
+<h2>Що перевірити перед обміном</h2>
+<div class="tg">
+<div><div class="art"><svg viewBox="0 0 340 220" aria-hidden="true">
+<g transform="rotate(-6 170 110)"><path d="M10 40H262l16 14 10-6 14 20 18 4V180H10z" fill="#ffb3c7"/><path d="M22 52H250l20 22 34 14v80H22z" fill="none" stroke="#a03355" stroke-width="1.5"/>
+<path id="rose2" fill="none" stroke="#a03355" stroke-width=".7"/><circle cx="165" cy="110" r="21" fill="#ffb3c7"/><text x="165" y="119" text-anchor="middle" font-family="Unbounded" font-weight="700" font-size="25" fill="#3a0616">50</text>
+<path d="M96 40l-9 34 8 30-10 36 6 40" fill="none" stroke="#fff" stroke-width="2.5"/><path d="M236 138q10-20 14 0t14-2 14 2 12-4" fill="none" stroke="#2b3fd6" stroke-width="3" stroke-linecap="round"/>
+<path d="M36 78h36M36 88h26" stroke="#a03355" stroke-width="3"/></g></svg></div>
+<h3>Стан купюр</h3><p>Надірвані, потерті чи підписані банкноти каса може прийняти за нижчим курсом або не взяти зовсім. Запитайте про це до обміну.</p></div>
+<div><div class="art"><svg viewBox="0 0 340 220" aria-hidden="true">
+<g transform="rotate(4 170 110)"><rect x="28" y="24" width="284" height="178" rx="16" fill="#fff"/><path d="M28 62V40a16 16 0 0 1 16-16h252a16 16 0 0 1 16 16v22z" fill="#ffdc3a"/>
+<path id="rose3" fill="none" stroke="#ffb3c7" stroke-width=".8"/><rect x="48" y="80" width="82" height="102" rx="8" fill="#ffb3c7"/><path d="M56 182c0-28 14-38 33-38s33 10 33 38z" fill="#3a0616"/><circle cx="89" cy="119" r="19" fill="#3a0616"/>
+<path d="M150 90h92M150 114h130M150 138h112" stroke="#3a0616" stroke-width="7" stroke-linecap="round"/><path d="M150 172q12-20 18 0t18-4 22 2 30-6" fill="none" stroke="#2b3fd6" stroke-width="3" stroke-linecap="round"/></g></svg></div>
+<h3>Документ</h3><p>Візьміть паспорт або ID-картку. Для великої суми каса може попросити підтвердити особу, і без документа обмін не відбудеться.</p></div>
+<div><div class="art"><div class="slip"><b>Квитанція</b><dl><dt>Віддали</dt><dd id="s1"></dd><dt>Курс</dt><dd id="s2"></dd><dt>Отримали</dt><dd id="s3"></dd></dl></div></div>
+<h3>Сума у квитанції</h3><p>Звірте курс і підсумок зі своїм розрахунком, він уже на квитанції вище. Порахуйте гроші, не відходячи від віконця.</p></div>
+</div></div></section>
+
+<section class="find" id="find"><div class="w">
+<h2>Де нас знайти</h2>
+<dl class="fg"><div><dt>Адреса</dt><dd>Київ, вул. Прикладна, 1</dd></div><div><dt>Працюємо</dt><dd>Щодня<br>9:00–20:00</dd></div><div><dt>Телефон</dt><dd>+380 00 555&nbsp;01&nbsp;00</dd></div></dl>
+<footer><span class="logo">Решта</span><a href="#top">Порахувати суму</a></footer>
+</div></section>
+
+<script type="module">
+/* Курси: змініть buy (купуємо) і sell (продаємо), решта сторінки перерахується сама. Зараз це зразок. */
+const RATES = [
+  { id: 'USD', sym: '$', name: 'Долар США', buy: 43.10, sell: 43.55, rim: '#d9dee6', mid: '#d9dee6' },
+  { id: 'EUR', sym: '€', name: 'Євро', buy: 50.40, sell: 51.10, rim: '#f0bd45', mid: '#dfe3ea' },
+  { id: 'GBP', sym: '£', name: 'Фунт стерлінгів', buy: 57.20, sell: 58.60, rim: '#dfe3ea', mid: '#f0bd45' },
+  { id: 'PLN', sym: 'zł', name: 'Польський злотий', buy: 11.75, sell: 12.05, rim: '#e8925f', mid: '#e8925f' },
+  { id: 'CHF', sym: '₣', name: 'Швейцарський франк', buy: 53.60, sell: 55.00, rim: '#cdd3dc', mid: '#e8925f' },
+];
+const UAH = { id: 'UAH', sym: '₴', name: 'Українська гривня', rim: '#f2b632', mid: '#f2b632' };
+
+const $ = id => document.getElementById(id);
+const money = n => n.toLocaleString('uk-UA', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const parse = s => { const t = s.replace(/\s/g, '').replace(',', '.'); return /^(\d+\.?\d*|\.\d+)$/.test(t) && +t > 0 && +t < 1e10 ? +t : null; };
+/* Здаєте валюту: каса рахує за buy. Купуєте: за sell. side каже, яке поле заповнив відвідувач. */
+const convert = (val, mode, side, r) => {
+  const rate = mode === 'sell' ? r.buy : r.sell;
+  return Math.round(((mode === 'sell') === (side === 'give') ? val * rate : val / rate) * 100) / 100;
+};
+{ const t = { buy: 40, sell: 41 };
+  console.assert(convert(100, 'sell', 'give', t) === 4000 && convert(4000, 'sell', 'get', t) === 100, 'sell');
+  console.assert(convert(4100, 'buy', 'give', t) === 100 && convert(100, 'buy', 'get', t) === 4100, 'buy');
+  console.assert(parse('1 250,5') === 1250.5 && parse('-5') === null && parse('0') === null && parse('1,2,3') === null, 'parse'); }
+
+/* Гільйош: хвилясті кола зі зсувом фази, як на банкнотах */
+const rose = (cx, cy, R, n, a, k) => Array.from({ length: k }, (_, j) => 'M' + Array.from({ length: 361 }, (_, i) => {
+  const t = i / 180 * Math.PI, q = R * (1 + a * Math.sin(n * t + j / k * 2 * Math.PI));
+  return (cx + q * Math.cos(t)).toFixed(1) + ' ' + (cy + q * Math.sin(t)).toFixed(1);
+}).join('L')).join('');
+$('rose').setAttribute('d', rose(300, 300, 225, 12, .3, 18) + rose(300, 300, 118, 8, .32, 12));
+$('rose2').setAttribute('d', rose(165, 110, 42, 8, .32, 10));
+$('rose3').setAttribute('d', rose(236, 128, 52, 10, .3, 10));
+
+$('curs').insertAdjacentHTML('beforeend', RATES.map(r => `<label><input type="radio" name="cur" id="c-${r.id}" value="${r.id}">${r.id}</label>`).join(''));
+const gap = r => (r.sell - r.buy) / r.buy * 100, wide = Math.max(...RATES.map(gap));
+$('rows').innerHTML = RATES.map(r => `<tr id="r-${r.id}"><td><button type="button" data-cur="${r.id}" aria-label="${r.id}, ${r.name}: порахувати"><i style="--c:${r.mid}">${r.sym}</i><span><b>${r.id}</b><small>${r.name}</small></span></button></td><td>${money(r.buy)}</td><td>${money(r.sell)}</td><td><span class="gap">${gap(r).toLocaleString('uk-UA', { maximumFractionDigits: 1 })} %</span><span class="bar" style="width:${gap(r) / wide * 100}%"></span></td></tr>`).join('');
+
+let S = { mode: 'sell', cur: 'USD', side: 'give', val: '100' }, moveCoins = () => {};
+const text = () => `Віддаю: ${$('s1').textContent}\nКурс: ${$('s2').textContent}\nОтримую: ${$('s3').textContent}`;
+
+function draw() {
+  const r = RATES.find(x => x.id === S.cur), sell = S.mode === 'sell', other = S.side === 'give' ? 'get' : 'give';
+  const n = parse(S.val), res = n && convert(n, S.mode, S.side, r);
+  $('m-' + S.mode).checked = $('c-' + S.cur).checked = true;
+  if ($(S.side).value !== S.val) $(S.side).value = S.val;
+  $(other).value = res ? money(res) : '';
+  $('giveU').textContent = sell ? r.id : 'UAH'; $('getU').textContent = sell ? 'UAH' : r.id;
+  $(S.side).setAttribute('aria-invalid', !n); $(other).removeAttribute('aria-invalid');
+  const rate = `1 ${r.id} = ${money(sell ? r.buy : r.sell)} ₴`;
+  $('msg').textContent = n ? rate : 'Впишіть число, більше за нуль, наприклад 250';
+  document.querySelector('.go').disabled = !n;
+  const sums = n ? { [S.side]: money(n), [other]: money(res) } : { give: '–', get: '–' };
+  $('s1').textContent = sums.give + ' ' + (sell ? r.id : '₴'); $('s2').textContent = money(sell ? r.buy : r.sell) + ' ₴';
+  $('s3').textContent = sums.get + ' ' + (sell ? '₴' : r.id);
+  for (const x of RATES) $('r-' + x.id).classList.toggle('sel', x.id === S.cur);
+  $('flat').textContent = sell ? r.sym : UAH.sym;
+  moveCoins();
+}
+const pick = id => { S.cur = id; draw(); };
+$('calc').addEventListener('input', e => {
+  const t = e.target;
+  if (t.name === 'cur') S.cur = t.value;
+  else if (t.name === 'mode') { S.mode = t.value; S.side = S.side === 'give' ? 'get' : 'give'; }
+  else { S.side = t.id; S.val = t.value; }
+  draw();
+});
+$('calc').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (!parse(S.val)) return;
+  try { await navigator.clipboard.writeText(text()); $('msg').textContent = 'Скопійовано. Вставте в нотатки або повідомлення.'; }
+  catch { $('msg').textContent = 'Браузер не дав скопіювати. ' + text().replaceAll('\n', ', '); }
+});
+$('rows').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { pick(b.dataset.cur); $('calc').scrollIntoView({ block: 'center' }); } });
+
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => S);
+const start = d => { if (d?.cur) S = { ...S, ...d }; draw(); };
+hot?.ready ? hot.ready(start) : start(hot?.data);
+
+/* ---------- 3D-монети. Якщо three.js чи WebGL недоступні, лишається намальована монета ---------- */
+coins().catch(e => console.warn('3D вимкнено:', e.message));
+async function coins() {
+  const T = await import('https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js');
+  await document.fonts.load('800 100px Unbounded', '$€£zł₴').catch(() => {});
+  const box = $('show'), cv = $('cv'), still = matchMedia('(prefers-reduced-motion:reduce)');
+  const gl = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
+  gl.setPixelRatio(Math.min(devicePixelRatio, 2));
+  gl.toneMapping = T.NeutralToneMapping;
+  gl.shadowMap.enabled = true;
+  const scene = new T.Scene(), cam = new T.PerspectiveCamera(28, 1, 1, 40);
+
+  /* Студія для відбиттів: рожеві стіни, темна підлога, білі софтбокси */
+  const studio = new T.Scene(), glow = (c, k) => new T.MeshBasicMaterial({ color: new T.Color(c).multiplyScalar(k), side: T.DoubleSide });
+  studio.add(new T.Mesh(new T.SphereGeometry(20, 32, 16), glow('#dcc6ce', .6)));
+  for (const [c, k, w, h, x, y, z] of [['#fff', 9, 9, 5, -6, 11, 8], ['#fff', 6, 2.5, 14, -14, 1, 5], ['#ffe9c9', 5, 2, 12, 13, 3, 7], ['#fff', 2.2, 7, 2, 2, -3, 16], ['#3a0616', 1, 26, 12, 0, -13, 4]]) {
+    const m = new T.Mesh(new T.PlaneGeometry(w, h), glow(c, k)); m.position.set(x, y, z); m.lookAt(0, 0, 0); studio.add(m);
+  }
+  const pm = new T.PMREMGenerator(gl); scene.environment = pm.fromScene(studio, .02).texture; pm.dispose();
+  const sun = new T.DirectionalLight('#fff', 1.6); sun.position.set(-3.5, 5, 8); sun.castShadow = true;
+  Object.assign(sun.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, far: 20 }); sun.shadow.mapSize.set(1024, 1024); sun.shadow.radius = 7; sun.shadow.normalBias = .03;
+  const wall = new T.Mesh(new T.PlaneGeometry(14, 14), new T.ShadowMaterial({ color: '#3a0616', opacity: .3 })); wall.position.z = -1.5; wall.receiveShadow = true;
+  scene.add(sun, wall);
+
+  /* Геометрія спільна для всіх монет: кант, рифлене ребро, дві сторони */
+  const half = [[.85, .045], [.868, .085], [.89, .1], [.955, .1], [.985, .085], [.992, .06]];
+  const rimG = new T.LatheGeometry([...half.map(([x, y]) => [x, -y]), ...half.toReversed()].map(p => new T.Vector2(...p)), 128).rotateX(Math.PI / 2);
+  const edgeG = new T.CylinderGeometry(1, 1, .125, 280, 1, true), ep = edgeG.attributes.position;
+  for (let i = 0; i < ep.count; i++) if (i % 281 % 2) { ep.setX(i, ep.getX(i) * .978); ep.setZ(i, ep.getZ(i) * .978); }
+  edgeG.computeVertexNormals(); edgeG.rotateX(Math.PI / 2);
+  const faceG = new T.CircleGeometry(.862, 96);
+
+  const N = 1024, paint = f => { const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'); g.translate(N / 2, N / 2); f(g); const t = new T.CanvasTexture(c); t.anisotropy = 8; return t; };
+  const disc = (g, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill(); };
+  const make = d => {
+    const map = paint(g => { g.fillStyle = d.rim; g.fillRect(-N, -N, 2 * N, 2 * N); disc(g, 345, d.mid); }); map.colorSpace = T.SRGBColorSpace;
+    const bump = paint(g => {
+      g.fillStyle = '#555'; g.fillRect(-N, -N, 2 * N, 2 * N);
+      g.strokeStyle = '#686868'; g.lineWidth = 5; g.stroke(new Path2D(rose(0, 0, 272, 12, .15, 5)));
+      g.strokeStyle = '#aaa'; g.lineWidth = 9; g.beginPath(); g.arc(0, 0, 345, 0, 7); g.stroke();
+      for (let i = 0; i < 96; i++) { g.save(); g.rotate(i / 96 * Math.PI * 2); g.translate(0, -486); disc(g, 8, '#aaa'); g.restore(); }
+      const s = (d.name + ' • ').repeat(Math.ceil(26 / (d.name.length + 3))).toUpperCase(); g.fillStyle = '#c4c4c4'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.font = `700 ${Math.min(62, 2300 / s.length)}px Unbounded,sans-serif`;
+      [...s].forEach((ch, i) => { g.save(); g.rotate(i / s.length * Math.PI * 2); g.fillText(ch, 0, -414); g.restore(); });
+      g.font = `800 ${d.sym.length > 1 ? 300 : 430}px Unbounded,sans-serif`;
+      g.textBaseline = 'alphabetic'; const m = g.measureText(d.sym), y = (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
+      g.lineJoin = 'round'; for (const [w, c] of [[22, '#777'], [14, '#999'], [7, '#bbb'], [1, '#ddd']]) { g.strokeStyle = g.fillStyle = c; g.lineWidth = w; g.strokeText(d.sym, 0, y); g.fillText(d.sym, 0, y); }
+    });
+    const metal = new T.MeshStandardMaterial({ color: d.rim, metalness: 1, roughness: .24 });
+    const face = new T.MeshStandardMaterial({ map, bumpMap: bump, bumpScale: 5, metalness: 1, roughness: .3 });
+    const coin = new T.Group(), front = new T.Mesh(faceG, face), back = new T.Mesh(faceG, face);
+    front.position.z = .05; back.position.z = -.05; back.rotation.y = Math.PI;
+    coin.add(new T.Mesh(rimG, metal), new T.Mesh(edgeG, metal), front, back);
+    coin.traverse(o => { o.castShadow = o.receiveShadow = true; });
+    coin.userData = { id: d.id, to: new T.Vector4(), at: new T.Vector4(0, 0, -1, .01), turn: 0, spin: -4, seed: scene.children.length };
+    scene.add(coin); return coin;
+  };
+  const all = [...RATES, UAH].map(make);
+
+  /* Місця: головна монета, пара до неї, решта позаду. x, y, z, масштаб */
+  const spots = [[-.32, .2, .5, 1.3], [.98, -1.12, 1.25, .78], [1.45, 1.3, -.5, .52], [-1.5, -1.42, .1, .5], [-1.62, 1.5, -.7, .4], [.35, 1.86, -.9, .36]];
+  moveCoins = () => {
+    const pair = S.mode === 'sell' ? [S.cur, 'UAH'] : ['UAH', S.cur];
+    const order = [...pair, ...RATES.map(r => r.id).filter(id => id !== S.cur)];
+    for (const c of all) {
+      const u = c.userData, slot = order.indexOf(u.id);
+      if (u.slot !== slot) { u.slot = slot; u.to.set(...spots[slot]); u.turn += Math.PI * 2; }
+    }
+    if (still.matches) frame(0);
+  };
+
+  const mouse = new T.Vector2(), look = new T.Vector2(); let time = 0, last = 0;
+  function frame(ms) {
+    const dt = Math.min((ms - last) / 1000, .05); last = ms; time += dt;
+    const k = still.matches ? 1 : 1 - Math.exp(-dt * 4.5);
+    look.lerp(mouse, k);
+    for (const c of all) {
+      const u = c.userData, w = still.matches ? 0 : 1;
+      u.at.lerp(u.to, k); u.spin += (u.turn - u.spin) * (still.matches ? 1 : k * .8);
+      c.position.set(u.at.x, u.at.y + Math.sin(time * .9 + u.seed) * .045 * w, u.at.z); c.scale.setScalar(u.at.w);
+      c.rotation.set(-.16 - look.y * .22 + Math.sin(time * .7 + u.seed * 2) * .07 * w, -.34 + u.spin + look.x * .34 + Math.sin(time * .55 + u.seed) * .13 * w, .1 - u.slot * .06);
+    }
+    gl.render(scene, cam);
+  }
+  const fit = () => {
+    const a = cv.getBoundingClientRect(), b = box.getBoundingClientRect(), w = a.width, h = a.height; gl.setSize(w, h, false);
+    cam.aspect = w / h; cam.position.z = 9.6 * Math.max(1, .98 * b.height / b.width);
+    /* Полотно ширше за блок, щоб тіні не обрізалися; камера лишається по центру блока */
+    cam.setViewOffset(w, h, a.left + w / 2 - b.left - b.width / 2, a.top + h / 2 - b.top - b.height / 2, w, h);
+    cam.fov = 2 * Math.atan(Math.tan(Math.PI * 14 / 180) * h / b.height) * 180 / Math.PI; cam.updateProjectionMatrix();
+    if (still.matches) frame(0);
+  };
+  const onSize = new ResizeObserver(fit); fit(); moveCoins(); onSize.observe(box);
+
+  const ray = new T.Raycaster(), hit = e => {
+    const b = cv.getBoundingClientRect();
+    ray.setFromCamera(new T.Vector2((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2), cam);
+    const id = ray.intersectObjects(all)[0]?.object.parent.userData.id;
+    return id && id !== 'UAH' ? id : null;
+  };
+  box.addEventListener('click', e => { const id = hit(e); if (id) pick(id); });
+  box.addEventListener('pointermove', e => { box.style.cursor = hit(e) ? 'pointer' : ''; });
+  $('top').addEventListener('pointermove', e => { if (e.pointerType === 'mouse') mouse.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); });
+
+  await gl.compileAsync(scene, cam);
+  frame(0); box.classList.add('on');
+  const run = on => gl.setAnimationLoop(on && !still.matches ? frame : null);
+  const onView = new IntersectionObserver(([e]) => run(e.isIntersecting)); onView.observe(box);
+}
+</script>
+</body>
+</html>
