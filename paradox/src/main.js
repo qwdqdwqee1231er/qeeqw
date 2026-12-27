@@ -1,6 +1,6 @@
-import { World, OC, OT, C, T, W, DT, LOOP, NT, NP, FREE_START } from './sim.js';
+import { World, OT, T, W, DT, LOOP, NT, NP } from './sim.js';
 import { LEVELS } from './levels.js';
-import { CARS, PARTS } from './cars.js';
+import { CARS } from './cars.js';
 import { View, QUALITY, CAMS } from './render/view.js';
 import { UI, LAYOUT, num, plural } from './ui.js';
 import { Audio } from './audio.js';
@@ -23,11 +23,12 @@ class Game {
   open(id, state = id) { this.state = state; this.ui.show(id); }
   play() { this.state = 'play'; this.back = 'pause'; this.ui.show('hud'); this.input.clear(); document.activeElement?.blur?.(); this.acc = 0; }
   start(mode, level = 0) {
-    const s = this.set, w = this.world; this.full(); w.start({ mode, level, car: s.car, seed: mode === 'free' ? (Date.now() & 0xffff) + 1 : 7, wet: s.wet }); this.tries = 1; this.run = { mode, level }; const l = w.level; this.env = l ? { hour: l.hour, rain: l.rain, fog: l.fog, rate: 0 } : { hour: s.hour, rain: s.rain, fog: s.fog, rate: s.day }; this.view.start(w, this.env); this.lights = undefined; this.hold = this.stop = false; this.over = 0; this.ui.hud(w); this.play(); this.ui.hint(l ? l.text : mode === 'free' ? 'Город открыт. Последние 45 секунд можно отмотать назад.' : '', false, 9000); if (l) this.hintAt = 9;
+    const s = this.set, w = this.world; this.full(); w.start({ mode, level, car: s.car, seed: mode === 'free' ? (Date.now() & 0xffff) + 1 : 7, wet: s.wet }); this.tries = 1; this.run = { mode, level }; const l = w.level; this.env = l ? { hour: l.hour, rain: l.rain, fog: l.fog, rate: 0 } : { hour: s.hour, rain: s.rain, fog: s.fog, rate: s.day }; this.view.start(w, this.env); this.lights = undefined; this.hold = this.stop = false; this.over = 0; this.ui.hud(w); this.play(); this.queue = l ? [l.text, this.hintText()] : mode === 'free' ? ['Город открыт. Последние 45 секунд можно отмотать назад.'] : []; if (!this.taught && mode !== 'crash') { this.taught = true; if (!this.prog.best[1]) this.queue.unshift(touch ? 'Крутите руль слева, педали справа. «Назад» перематывает время, «Копия» записывает поездку' : 'WASD или стрелки: ехать. Пробел: ручник. C: камера. Q: назад во времени. E: записать копию'); } this.ui.hint(''); this.hintAt = 0.01;
   }
   full() { if (!touch || document.fullscreenElement) return; try { document.documentElement.requestFullscreen?.({ navigationUI: 'hide' })?.then(() => screen.orientation?.lock?.('landscape')?.catch(() => {})).catch(() => {}); } catch { /* встроенная страница может запретить полный экран */ } }
-  fresh(msg, warn) { this.hold = this.stop = false; this.over = 0; this.acc = 0; this.view.fx.reset(); this.view.cd = 6; const f = this.world.fwd(); this.view.cyaw = Math.atan2(f[0], f[2]); this.view.vel.set(0, 0, 0); this.ui.hud(this.world); this.input.steer = 0; if (msg) this.ui.hint(msg, warn); this.hintAt = 7; }
-  tip() { const l = this.world.level; if (l) this.ui.hint(l.hints[Math.min(this.world.ghosts.length, l.hints.length - 1)], false, 8000); }
+  fresh(msg, warn) { this.hold = this.stop = false; this.over = 0; this.acc = 0; this.view.fx.reset(); this.view.cd = 6; const f = this.world.fwd(); this.view.cyaw = Math.atan2(f[0], f[2]); this.view.vel.set(0, 0, 0); this.view.settle(); this.ui.hud(this.world); this.input.steer = 0; if (msg) this.ui.hint(msg, warn); this.queue = this.world.level ? [this.hintText()] : []; this.hintAt = msg ? 4 : 0.01; }
+  hintText() { const l = this.world.level; return l.hints[Math.min(this.world.ghosts.length, l.hints.length - 1)]; }
+  tip() { const t = this.queue?.shift(); if (!t) return; const s = Math.max(4, t.length * 0.075); this.ui.hint(t, false, s * 1000); this.hintAt = s + 0.5; } // подсказки идут по очереди и держатся столько, сколько нужно на чтение
   commit(auto) { const w = this.world, l = w.level; if (!l) return; if (w.tick < 30 && !auto) return; if (w.commit()) { this.tries++; this.audio.tone(300, 1200, 0.5, 0.12); this.fresh(`Копия ${w.ghosts.length} записана и повторит эту поездку`); } else { if (auto) { w.reset(); this.tries++; this.fresh('Время вышло. Все копии заняты, поэтому попытка не сохранена', true); } else this.ui.hint('Все копии заняты. Уберите одну, чтобы записать новую', true); } }
   act(a, d = {}) {
     const w = this.world, s = this.set, u = this.ui; if (a !== 'wipe') this.wiping = false;
@@ -69,9 +70,9 @@ class Game {
     if (I.rewind && !this.scr) { rew = true; this.rs = Math.min(5, (this.rs || 1.4) + dt * 1.6); this.rp = Math.max(w.tail, (this.rp ?? w.tick) - dt * 60 * this.rs); w.seek(this.rp); this.after(); this.hold = true; this.ui.hint('', false); if (now10(this)) this.audio.tone(900, 500, 0.09, 0.03); }
     else { this.rp = null; this.rs = 1.4; if (this.hold && !this.scr && !this.stop && I.active) { this.hold = false; this.acc = 0; }
       if (!this.hold && !this.stop) { this.acc += dt; let n = 0; while (this.acc >= DT && n < 7 && !this.stop) { w.step(this.inp); v.fx.wheels(w); this.events(); this.acc -= DT; n++; if (w.level && w.tick >= LOOP && !this.stop) { this.commit(true); break; } } if (n === 7) this.acc = 0; f = this.stop ? 0 : this.acc / DT; } }
-    if (this.stop && !rew) { if (this.end && (this.end -= dt) <= 0) { this.end = 0; return this.endCard(); } if (w.S[W.sunk]) { w.S[C.p]; if (!this.over) { this.over = 1; this.ui.hint(this.touch ? 'Машина ушла под воду. Отмотайте время назад' : 'Машина ушла под воду. Отмотайте назад клавишей Q', true, 0); } } }
+    if (this.stop && !rew) { if (this.end && (this.end -= dt) <= 0) { this.end = 0; return this.endCard(); } if (w.S[W.sunk]) { if (!this.over) { this.over = 1; this.ui.hint(this.touch ? 'Машина ушла под воду. Отмотайте время назад' : 'Машина ушла под воду. Отмотайте назад клавишей Q', true, 0); } } }
     if (this.sink && !this.stop) { this.sink -= dt; if (this.sink <= 0) { this.sink = 0; this.stop = true; } } if (this.hintAt && !this.hold) { this.hintAt -= dt; if (this.hintAt <= 0) { this.hintAt = 0; this.tip(); } }
-    v.render(dt, f, { lights: this.lights, rew: rew || this.scr, sel: null }); this.ui.frame(w, dt); this.audio.frame(w, !rew && !this.hold && !this.stop, this.env.rain, v.mode === 1); this.meter(ms);
+    v.render(dt, f, { lights: this.lights, rew: rew || this.scr, still: this.hold }); this.ui.frame(w, dt); this.audio.frame(w, !rew && !this.hold && !this.stop, this.env.rain, v.mode === 1); this.meter(ms);
     if (this.set.adapt && !this.hold) { v.adapt(ms, this.set.fps || 60); if (v.ad <= 0.5 && v.ft > 1300 / (this.set.fps || 60) && this.set.q > 0) { if ((this.slow = (this.slow || 0) + dt) > 4) { this.slow = 0; this.option('q', this.set.q - 1); this.ui.hint(`Кадры не успевают. Графика снижена: ${QUALITY[this.set.q].name.toLowerCase()}`, false, 4000); } } else this.slow = 0; }
   }
   meter(ms) { const e = $('#fps'); if (e.hidden === this.set.showFps) e.hidden = !this.set.showFps; if (!this.set.showFps) return; this.mn = (this.mn || 0) + 1; this.ms = (this.ms || 0) + ms; if (this.ms > 500) { e.textContent = `${Math.round(this.mn / this.ms * 1000)} кадр/с, ${this.view.W}×${this.view.H}, ${num(this.view.tris / 1000)} тыс. треугольников, ${this.view.calls} вызовов`; this.mn = this.ms = 0; } }

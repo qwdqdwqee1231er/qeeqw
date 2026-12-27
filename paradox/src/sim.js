@@ -11,7 +11,7 @@ export const C = { p: 0, q: 3, v: 7, w: 10, comp: 13, om: 17, ang: 21, steer: 25
 export const T = { on: 0, type: 1, e: 2, dir: 3, s: 4, d: 5, dT: 6, v: 7, ri: 8, rn: 9, conn: 10, x: 11, y: 12, z: 13, yaw: 14, vx: 15, vz: 16, wy: 17, stuck: 18, crush: 19, key: 23, hue: 24, blink: 25, brake: 26, ang: 27, size: 28 };
 export const B = { type: 0, x: 1, y: 2, z: 3, vx: 4, vy: 5, vz: 6, yaw: 7, pitch: 8, roll: 9, wy: 10, wp: 11, wr: 12, sleep: 13, size: 14 };
 export const M = { val: 0, on: 1, timer: 2, last: 3, info: 4, inside: 5, size: 6 };
-export const NT = 48, NP = 8, NB = 48, DEBRIS = 32, NM = 12, ROUTE = 40, CH = 24, MAXGHOST = 4, NDEF = 24;
+export const NT = 72, NP = 8, NB = 48, DEBRIS = 32, NM = 12, ROUTE = 40, CH = 24, MAXGHOST = 4, NDEF = 24;
 export const OC = W.size, OT = OC + C.size, OB = OT + (NT + NP) * T.size, OM = OB + NB * B.size, SIZE = OM + NM * M.size;
 const BLK = NT * ROUTE, SISIZE = BLK + edges.length;
 export const FREE_START = [line(8) - 5.25, line(6) + 40, 0], TEST = { x: 750, z: -750 };
@@ -277,8 +277,8 @@ export class World {
   spawnTraffic(i, first) { // машина ставится на случайную дорогу рядом с игроком, но вне прямой видимости
     const S = this.S, t = OT + i * T.size, px = S[OC], pz = S[OC + 2], ci = cellOf(px), cj = cellOf(pz);
     for (let k = 0; k < 12; k++) {
-      const ni = clamp(ci + Math.floor(this.rnd() * 8) - 3, 0, N - 1), nj = clamp(cj + Math.floor(this.rnd() * 8) - 3, 0, N - 1), n = ni + nj * N, ad = adj[n]; if (!ad.length) continue;
-      const q = ad[Math.floor(this.rnd() * ad.length)], e = edges[q.e], s = 12 + this.rnd() * (e.len - 30), d = this.rnd() < 0.5 ? 5.25 : 1.75, fx = e.axis ? 0 : q.d, fz = e.axis ? q.d : 0, x = nodes[n].x + fx * s - fz * d, z = nodes[n].z + fz * s + fx * d, r = Math.hypot(x - px, z - pz); if (r < (first ? 22 : 170) || r > 430) continue;
+      const ni = clamp(ci + Math.floor(this.rnd() * 6) - 2, 0, N - 1), nj = clamp(cj + Math.floor(this.rnd() * 6) - 2, 0, N - 1), n = ni + nj * N, ad = adj[n]; if (!ad.length) continue;
+      const q = ad[Math.floor(this.rnd() * ad.length)], e = edges[q.e], s = 12 + this.rnd() * (e.len - 30), d = this.rnd() < 0.5 ? 5.25 : 1.75, fx = e.axis ? 0 : q.d, fz = e.axis ? q.d : 0, x = nodes[n].x + fx * s - fz * d, z = nodes[n].z + fz * s + fx * d, r = Math.hypot(x - px, z - pz); if (r < (first ? 22 : 160) || r > 320) continue;
       let busy = false; for (let j = 0; j < NT; j++) { const u = OT + j * T.size; if (j !== i && S[u] && Math.hypot(S[u + T.x] - x, S[u + T.z] - z) < 14) busy = true; } if (busy) continue;
       S.fill(0, t, t + T.size); let c = this.rnd(), ty = 0; while (ty < TRAFFIC.length - 1 && (c -= TRAFFIC[ty].share) > 0) ty++;
       S[t] = 1; S[t + T.type] = ty; S[t + T.e] = q.e; S[t + T.dir] = q.d; S[t + T.s] = s; S[t + T.d] = S[t + T.dT] = d; S[t + T.v] = e.v * 0.6; S[t + T.hue] = this.rnd(); S[t + T.x] = x; S[t + T.z] = z; S[t + T.y] = edgeY(e, q.d > 0 ? s : e.len - s); S[t + T.yaw] = Math.atan2(fx, fz); this.plan(i, q.to); return;
@@ -310,7 +310,7 @@ export class World {
     if (tick % 30 === 0) { this.SI.fill(0, BLK); for (let i = 0; i < NT; i++) { const t = OT + i * T.size; if (S[t] === 2 && S[t + T.e] >= 0) this.SI[BLK + S[t + T.e]] = 1; } }
     for (let i = 0; i < NT + NP; i++) {
       const t = OT + i * T.size; if (!S[t]) { if (i < NT && this.mode !== 'crash' && tick % 60 === i % 60) this.spawnTraffic(i, false); continue; } if (S[t] !== 1) { this.wreck(i, t); continue; }
-      if ((tick + i) % 30 === 0 && Math.hypot(S[t + T.x] - S[OC], S[t + T.z] - S[OC + 2]) > 460) { this.spawnTraffic(i, false); continue; }
+      if ((tick + i) % 30 === 0 && Math.hypot(S[t + T.x] - S[OC], S[t + T.z] - S[OC + 2]) > 345) { this.spawnTraffic(i, false); continue; }
       const e = edges[S[t + T.e]], dir = S[t + T.dir], conn = S[t + T.conn]; let v0 = e.v, v = S[t + T.v], red = 1e9;
       if (!conn && (tick + i) % 30 === 7) { const ri = S[t + T.ri], rn = S[t + T.rn]; for (let k = ri; k < Math.min(ri + 3, rn - 1); k++) { const q = edgeBetween(this.SI[i * ROUTE + k], this.SI[i * ROUTE + k + 1]); if (q && this.SI[BLK + q.e] && q.e !== S[t + T.e]) { this.plan(i, this.SI[i * ROUTE + ri]); break; } } }
       if (!conn && S[t + T.ri] + 1 >= S[t + T.rn]) this.plan(i, this.SI[i * ROUTE + S[t + T.ri]]);
