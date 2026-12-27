@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
+    "model": "blender -b models/vector.blend -P models/export.py",
     "test": "node --expose-gc test/sim.test.mjs",
     "test:browser": "node test/browser.mjs"
   },

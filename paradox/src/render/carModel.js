@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { U, world } from './materials.js';
 import { lerp, clamp } from '../util.js';
 import { chassis } from '../soft.js';
+import vector from '../../models/vector.car';
+const MODELS = { vector }; // машины, сделанные в Blender (models/export.py); остальные кузова пока строит buildCar
 // Кузов строится лофтом по сечениям: боковины с настоящими вырезами под колёса, капот, бамперы, двери, остекление, салон.
 // Вершинные атрибуты: color, aS = (краска, номер фонаря, шероховатость, металл). Фонари: 1 фары, 2 стопы, 3 левый и 4 правый поворотник, 5 приборы
 const col = h => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
@@ -76,6 +78,11 @@ export function buildCar(spec, hi = true) { // spec: { body, wf, wr, tw, R, cg }
   if (B.style === 'suv') for (const s of [-1, 1]) P.body.box(s * (B.roofW - 0.1), H - 0.012, (B.ws[1] + B.rw[0]) / 2, 0.035, 0.04, B.ws[1] - B.rw[0] - 0.3, M.trim);
   const geo = {}; for (const k of PANELS) geo[k] = P[k].geo(spec.cg); return { geo, wheelPos: [cab, B.hood + 0.03 - spec.cg, wsb - 0.44], dial: [cab, B.hood - 0.045 - spec.cg, wsb - 0.356], eye: [cab, Math.min(H - 0.2, B.hood + 0.33) - spec.cg, zs + (big ? 0.2 : 0.13)] };
 }
+function loadCar(u8, cg) { // детали и колесо из файла models/*.car
+  const b = u8.slice().buffer, h = new DataView(b).getUint32(0, true), list = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, h))), n = list.reduce((s, q) => s + q[2], 0), P = new Int16Array(b, 4 + h, n * 3), N = new Int8Array(b, 4 + h + n * 6, n * 3), out = {}; let i = 0;
+  for (const [panel, mat, k] of list) { const q = out[panel] ||= new Mesh3(), m = M[mat]; for (const e = i + k; i < e; i++) { q.p.push(P[i * 3] / 1e4, P[i * 3 + 1] / 1e4, P[i * 3 + 2] / 1e4); q.n.push(N[i * 3] / 127, N[i * 3 + 1] / 127, N[i * 3 + 2] / 127); q.c.push(...m[0]); q.s.push(m[1], m[2], m[3], m[4]); } }
+  return Object.fromEntries(Object.entries(out).map(([k, q]) => [k, q.geo(k === 'wheel' ? 0 : cg)]));
+}
 export function wheelGeo(hi = true) { // колесо единичного радиуса, ось вдоль X: шина, обод, спицы, тормозной диск
   const m = new Mesh3(), n = hi ? 30 : 12, w = 0.33, lathe = (pr, mat) => { for (let k = 0; k < n; k++) { const a = k / n * 6.28319, b = (k + 1) / n * 6.28319; for (let j = 0; j < pr.length - 1; j++) { const [x0, r0] = pr[j], [x1, r1] = pr[j + 1], q = (x, r, t) => [x, Math.sin(t) * r, Math.cos(t) * r], l = Math.hypot(x1 - x0, r1 - r0) || 1, nx = (r1 - r0) / l, nr = (x0 - x1) / l, N = t => [nx, nr * Math.sin(t), nr * Math.cos(t)]; m.quad([q(x0, r0, a), q(x0, r0, b), q(x1, r1, b), q(x1, r1, a)], [N(a), N(b), N(b), N(a)], mat); } } };
   lathe(hi ? [[w, 0.68], [w + 0.03, 0.8], [w, 0.95], [w - 0.06, 1], [-w + 0.06, 1], [-w, 0.95], [-w - 0.03, 0.8], [-w, 0.68]] : [[w, 0.68], [w, 0.97], [-w, 0.97], [-w, 0.68]], M.tyre); lathe([[w - 0.02, 0.7], [w - 0.06, 0.64], [-w, 0.62]].map(p => p), M.rim); lathe([[-w, 0.62], [w - 0.06, 0.64], [w - 0.02, 0.7]], M.rim);
@@ -131,9 +138,9 @@ class Skin {
 }
 export class CarView { // машина игрока или копия
   constructor(spec, { ghost, clear } = {}) {
-    this.spec = spec; this.ghost = ghost; this.g = new THREE.Group(); this.u = { uPaint: { value: new THREE.Color(spec.color) }, uLights: { value: new THREE.Vector4() }, uSel: { value: 1 } }; const b = buildCar(spec, true); this.model = b; this.panels = {}; this.mat = carMaterial({ u: this.u, clear, ghost }); this.glassMat = ghost ? this.mat : carMaterial({ u: this.u, glass: true }); this.ch = chassis(spec);
+    this.spec = spec; this.ghost = ghost; this.g = new THREE.Group(); this.u = { uPaint: { value: new THREE.Color(spec.color) }, uLights: { value: new THREE.Vector4() }, uSel: { value: 1 } }; const b = buildCar(spec, true), own = MODELS[spec.id] && loadCar(MODELS[spec.id], spec.cg); if (own) Object.assign(b.geo, own); this.model = b; this.panels = {}; this.mat = carMaterial({ u: this.u, clear, ghost }); this.glassMat = ghost ? this.mat : carMaterial({ u: this.u, glass: true }); this.ch = chassis(spec);
     for (const k of PANELS) { const g = b.geo[k]; if (!g.attributes.position.count) continue; g.userData.base = g.attributes.position.array.slice(); g.userData.nb = g.attributes.normal.array.slice(); g.userData.skin = new Skin(k, g.userData.base, this.ch); const m = new THREE.Mesh(g, k === 'glass' ? this.glassMat : this.mat); m.castShadow = !ghost && k !== 'glass'; m.receiveShadow = !ghost; m.frustumCulled = false; if (k === 'glass') m.renderOrder = 3; this.g.add(m); this.panels[k] = m; }
-    this.wheels = []; const wg = wheelGeo(true), cg = caliperGeo(); for (let i = 0; i < 4; i++) { const hub = new THREE.Group(), w = new THREE.Mesh(wg, this.mat), c = new THREE.Mesh(cg, this.mat), s = i & 1 ? -1 : 1; hub.scale.set(s * spec.R, spec.R, spec.R); if (s < 0) hub.scale.set(spec.R, spec.R, spec.R); w.rotation.y = 0; if (i & 1) { w.scale.x = -1; c.scale.x = -1; } w.castShadow = !ghost; hub.add(w); if (!ghost) hub.add(c); this.g.add(hub); this.wheels.push({ hub, w }); }
+    this.wheels = []; const wg = own?.wheel || wheelGeo(true), cg = caliperGeo(); for (let i = 0; i < 4; i++) { const hub = new THREE.Group(), w = new THREE.Mesh(wg, this.mat), c = new THREE.Mesh(cg, this.mat), s = i & 1 ? -1 : 1; hub.scale.set(s * spec.R, spec.R, spec.R); if (s < 0) hub.scale.set(spec.R, spec.R, spec.R); w.rotation.y = 0; if (i & 1) { w.scale.x = -1; c.scale.x = -1; } w.castShadow = !ghost; hub.add(w); if (!ghost) hub.add(c); this.g.add(hub); this.wheels.push({ hub, w }); }
     this.steer = new THREE.Mesh(steeringGeo(), this.mat); this.steer.position.set(...b.wheelPos); this.steer.rotation.order = 'YXZ'; this.g.add(this.steer);
     if (!ghost) this.needles = [0.075, -0.075].map(x => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.004, 0.002).translate(0.014, 0, 0), new THREE.MeshBasicMaterial({ color: 0xff5a1a })); m.position.set(b.dial[0] + x, b.dial[1], b.dial[2]); this.g.add(m); return m; });
   }
