@@ -1,0 +1,1 @@
+{"name":"paradox-45","private":true,"type":"module","scripts":{"build":"node build.mjs","test":"node --expose-gc test/sim.test.mjs"},"devDependencies":{"esbuild":"^0.28.2","three":"^0.188.0"}}
