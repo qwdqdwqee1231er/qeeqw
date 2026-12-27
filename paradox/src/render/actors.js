@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import { CARS, TRAFFIC } from '../cars.js';
-import { OC, OT, OB, C, T, B, NT, NP, NB, DEBRIS, CH, NDEF, LOOP } from '../sim.js';
+import { OC, OT, OB, C, T, B, NT, NP, NB, CH, ND } from '../sim.js';
 import { edges, edgeY, ground } from '../city.js';
-import { buildCar, wheelGeo, carMaterial, CarView, PANELS, PARTGEO } from './carModel.js';
+import { buildCar, wheelGeo, carMaterial, CarView, PANELS } from './carModel.js';
 import { mergeAll } from './cityMesh.js';
 import { U, world } from './materials.js';
 import { clamp, wrapPi } from '../util.js';
 
-const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ'), v = new THREE.Vector3(), s1 = new THREE.Vector3(1, 1, 1), col = new THREE.Color(), PAL = [0xd9dadb, 0x23262a, 0x7d848a, 0x8a1f1a, 0x1e3f63, 0xc8cbc9, 0x3a4a3e, 0xb9b2a2, 0x4b4f54, 0xd8641e];
+const ZERO = new Float32Array(ND), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ'), v = new THREE.Vector3(), s1 = new THREE.Vector3(1, 1, 1), col = new THREE.Color(), PAL = [0xd9dadb, 0x23262a, 0x7d848a, 0x8a1f1a, 0x1e3f63, 0xc8cbc9, 0x3a4a3e, 0xb9b2a2, 0x4b4f54, 0xd8641e];
 class Fleet { // один тип машин, один уровень детализации
   constructor(scene, geo, mat, cap, dim, shadow) {
     const g = new THREE.BufferGeometry(); for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]); this.cap = cap; for (const [n, z] of [['iL', 4], ['iK', 4], ['iC', 3], ['iD', 3]]) { const a = new THREE.InstancedBufferAttribute(new Float32Array(cap * z), z); if (n !== 'iD') a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, a); } for (let i = 0; i < cap; i++) g.attributes.iD.array.set(dim, i * 3);
@@ -26,10 +26,9 @@ export class Actors {
     // мелкие предметы
     const M = (c, r = 0.7) => new THREE.MeshStandardMaterial({ color: c, roughness: r }), mk = (parts, n) => parts.map(([g, c]) => { const m = new THREE.InstancedMesh(g, world(M(c)), n); m.frustumCulled = false; m.castShadow = true; m.count = 0; scene.add(m); return m; });
     this.props = { 1: mk([[new THREE.ConeGeometry(0.17, 0.66, 14).translate(0, 0, 0), 0xe2571a], [new THREE.CylinderGeometry(0.105, 0.135, 0.12, 14).translate(0, -0.02, 0), 0xf1f1ee], [new THREE.BoxGeometry(0.42, 0.04, 0.42).translate(0, -0.33, 0), 0x1d1f21]], 32), 2: mk([[new THREE.CylinderGeometry(0.31, 0.31, 0.9, 18), 0xd9622a], [new THREE.CylinderGeometry(0.325, 0.325, 0.1, 18), 0xe9e9e6]], 32), 3: mk([[new THREE.BoxGeometry(0.84, 0.84, 0.84), 0x9b7a50], [new THREE.BoxGeometry(0.88, 0.1, 0.88), 0x7d6140]], 32) };
-    this.debris = Array.from({ length: NB - DEBRIS }, () => { const g = new THREE.Group(), m = new THREE.Mesh(); g.add(m); g.visible = false; m.frustumCulled = false; m.castShadow = true; scene.add(g); return { g, m, part: -1 }; });
     this.ghosts = []; this.car = null; this.ribbons = []; this.rw = new THREE.MeshBasicMaterial({ color: 0x49b4ff, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 });
   }
-  setCar(i, clear) { if (this.car && this.carId === i) return; this.car?.dispose(); this.carId = i; this.car = new CarView(CARS[i], { clear }); this.scene.add(this.car.g); for (const d of this.debris) d.part = -1; }
+  setCar(i, clear) { if (this.car && this.carId === i) return; this.car?.dispose(); this.carId = i; this.car = new CarView(CARS[i], { clear }); this.scene.add(this.car.g); }
   ghostView(k, car) { let g = this.ghosts[k]; if (!g || g.id !== car) { g?.view.dispose(); g = { id: car, view: new CarView(CARS[car], { ghost: true }) }; this.scene.add(g.view.g); this.ghosts[k] = g; } if (!this.ribbons[k]) { const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.BufferAttribute(new Float32Array(48 * 6), 3).setUsage(THREE.DynamicDrawUsage)); const ix = []; for (let i = 0; i < 47; i++) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); b.setIndex(ix); const m = new THREE.Mesh(b, this.rw); m.frustumCulled = false; m.renderOrder = 2; this.scene.add(m); this.ribbons[k] = m; } return g.view; }
   pose(view, x, y, z, qx, qy, qz, qw, steer, comp, a1, a2, c0) { view.g.position.set(x, y, z); view.g.quaternion.set(qx, qy, qz, qw); const sp = view.spec; for (let i = 0; i < 4; i++) { const w = view.wheels[i], s = i & 1 ? -1 : 1; w.hub.position.set(s * (sp.tw - 0.02), -sp.cg - c0[i] + comp[i] + sp.R, i < 2 ? sp.wf : sp.wr); w.hub.rotation.y = i < 2 ? steer : 0; w.w.rotation.x = i < 2 ? a1 : a2; } view.steer.rotation.set(-0.35, 0, 0); view.steer.rotateZ(-steer * 4.5); }
   // f: доля тика, прошедшая после последнего шага симуляции
@@ -37,13 +36,13 @@ export class Actors {
     const S = w.S, o = OC, dt = f / 60, sp = w.spec, L = Math.hypot(S[o + 10], S[o + 11], S[o + 12]), car = this.car;
     q.set(S[o + 3], S[o + 4], S[o + 5], S[o + 6]); if (L > 1e-4 && dt) { m4.makeRotationAxis(v.set(S[o + 10] / L, S[o + 11] / L, S[o + 12] / L), L * dt); const r = new THREE.Quaternion().setFromRotationMatrix(m4); q.premultiply(r); }
     this.x = S[o] + S[o + 7] * dt; this.y = S[o + 1] + S[o + 8] * dt; this.z = S[o + 2] + S[o + 9] * dt; this.q = q.clone();
-    this.pose(car, this.x, this.y, this.z, q.x, q.y, q.z, q.w, S[o + C.steer], [0, 1, 2, 3].map(i => S[o + C.comp + i]), S[o + C.ang] + S[o + C.om] * dt, S[o + C.ang + 2] + S[o + C.om + 2] * dt, w.c0); car.dials(S[o + C.rpm] / sp.redline, w.speed / 78); car.damage(S, o + C.def, S[o + C.nd], S[o + C.parts], S[0]);
+    this.pose(car, this.x, this.y, this.z, q.x, q.y, q.z, q.w, S[o + C.steer], [0, 1, 2, 3].map(i => S[o + C.comp + i]), S[o + C.ang] + S[o + C.om] * dt, S[o + C.ang + 2] + S[o + C.om + 2] * dt, w.c0); car.dials(S[o + C.rpm] / sp.redline, w.speed / 78); car.shape(w.disp, S[o + C.parts]); car.hubs(w.disp, w.soft.wn);
     const brk = S[o + C.gear] > 0 ? S[o + C.brk] : S[o + C.thr] > 0.05 && S[o + C.gear] < 0 ? 0 : 0; car.u.uLights.value.set(lightsOn && S[o + C.crush] < 0.7 ? 1 : 0.02, brk > 0.05 || S[o + C.hb] ? 1 : 0, 0, 0);
     // копии: положение между двумя записанными тиками
     for (let k = 0; k < Math.max(this.ghosts.length, w.ghosts.length); k++) {
       const g = w.ghosts[k]; if (!g) { if (this.ghosts[k]) this.ghosts[k].view.g.visible = this.ribbons[k].visible = false; continue; }
       const view = this.ghostView(k, g.car), t = Math.min(S[0], g.n), t2 = Math.min(t + 1, g.n), d = g.d, a = t * CH, b = t2 * CH, mix = i => d[a + i] + (d[b + i] - d[a + i]) * f; view.g.visible = true; q.set(d[a + 3], d[a + 4], d[a + 5], d[a + 6]); const q2 = new THREE.Quaternion(d[b + 3], d[b + 4], d[b + 5], d[b + 6]); q.slerp(q2, f); const da = i => { let u = d[b + i] - d[a + i]; if (Math.abs(u) > 100) u = 0; return d[a + i] + u * f; };
-      const gs = CARS[g.car], wb = gs.wf - gs.wr, c0 = [0, 1, 2, 3].map(i => gs.mass * 9.81 * (i < 2 ? -gs.wr : gs.wf) / wb / 2 / gs.k); this.pose(view, mix(0), mix(1), mix(2), q.x, q.y, q.z, q.w, mix(8), [9, 10, 11, 12].map(mix), da(13), da(14), c0); view.damage(g.def, 0, g.nd, d[a + 17], t); const fl = d[a + 15]; view.u.uLights.value.set(lightsOn ? 0.6 : 0, fl & 3 ? 1 : 0, 0, 0);
+      const gs = CARS[g.car], wb = gs.wf - gs.wr, c0 = [0, 1, 2, 3].map(i => gs.mass * 9.81 * (i < 2 ? -gs.wr : gs.wf) / wb / 2 / gs.k); this.pose(view, mix(0), mix(1), mix(2), q.x, q.y, q.z, q.w, mix(8), [9, 10, 11, 12].map(mix), da(13), da(14), c0); let kf = g.nk; while (kf && g.kt[kf - 1] > t) kf--; view.shape(kf ? g.key.subarray((kf - 1) * ND, kf * ND) : ZERO, d[a + 17]); const fl = d[a + 15]; view.u.uLights.value.set(lightsOn ? 0.6 : 0, fl & 3 ? 1 : 0, 0, 0);
       const rb = this.ribbons[k], P = rb.geometry.attributes.position.array; rb.visible = t < g.n; for (let i = 0; i < 48; i++) { const u = Math.min(g.n, t + 6 + i * 4) * CH, u2 = Math.min(g.n, t + 9 + i * 4) * CH; let dx = d[u2] - d[u], dz = d[u2 + 2] - d[u + 2]; const l = Math.hypot(dx, dz); const W = l < 0.02 ? 0 : 0.09 * (1 - i / 48), y = d[u + 1] - gs.cg + 0.05; dx /= l || 1; dz /= l || 1; P.set([d[u] - dz * W, y, d[u + 2] + dx * W, d[u] + dz * W, y, d[u + 2] - dx * W], i * 6); } rb.geometry.attributes.position.needsUpdate = true;
     }
     // транспорт и припаркованные машины
@@ -58,8 +57,7 @@ export class Actors {
     for (const t of this.types) { t.hi.flush(); t.gl.flush(); t.lo.flush(); } this.wHi.count = wh; this.wLo.count = wl; this.wHi.instanceMatrix.needsUpdate = this.wLo.instanceMatrix.needsUpdate = true; this.beams.count = bm; this.beams.instanceMatrix.needsUpdate = true; this.blob.count = bn; this.blob.instanceMatrix.needsUpdate = true;
     // тела
     const n = { 1: 0, 2: 0, 3: 0 }; for (let i = 0; i < NB; i++) {
-      const b = OB + i * B.size, ty = S[b]; if (i < DEBRIS) { if (!ty) continue; e.set(S[b + B.pitch], S[b + B.yaw], S[b + B.roll]); m4.compose(v.set(S[b + 1] + S[b + 4] * dt, S[b + 2] + S[b + 5] * dt, S[b + 3] + S[b + 6] * dt), q.setFromEuler(e), s1); for (const m of this.props[ty]) m.setMatrixAt(n[ty], m4); n[ty]++; continue; }
-      const d = this.debris[i - DEBRIS]; d.g.visible = !!ty; if (!ty) continue; const part = ty - 10; if (d.part !== part) { d.part = part; if (part < 8) { const p = car.panels[PARTGEO[part]]; if (p) { d.m.geometry = p.geometry; const bb = new THREE.Box3().setFromArray(p.geometry.userData.base), c = bb.getCenter(v); d.m.position.set(-c.x, -c.y, -c.z); d.m.scale.setScalar(1); } } else { d.m.geometry = car.wheels[0].w.geometry; d.m.position.set(0, 0, 0); d.m.scale.setScalar(sp.R); } } d.m.material = car.mat; e.set(S[b + B.pitch], S[b + B.yaw], S[b + B.roll] + (part >= 8 ? Math.PI / 2 : 0)); d.g.position.set(S[b + 1] + S[b + 4] * dt, S[b + 2] + S[b + 5] * dt, S[b + 3] + S[b + 6] * dt); d.g.quaternion.setFromEuler(e);
+      const b = OB + i * B.size, ty = S[b]; if (!ty) continue; e.set(S[b + B.pitch], S[b + B.yaw], S[b + B.roll]); m4.compose(v.set(S[b + 1] + S[b + 4] * dt, S[b + 2] + S[b + 5] * dt, S[b + 3] + S[b + 6] * dt), q.setFromEuler(e), s1); for (const m of this.props[ty]) m.setMatrixAt(n[ty], m4); n[ty]++;
     }
     for (const k in this.props) for (const m of this.props[k]) { m.count = n[k]; m.instanceMatrix.needsUpdate = true; }
   }

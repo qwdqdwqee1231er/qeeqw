@@ -7,6 +7,11 @@ import { Audio } from './audio.js';
 import { Input } from './input.js';
 import * as store from './store.js';
 import { clamp } from './util.js';
+import { useSoft } from './soft.js';
+import core from '../soft/softbody.wasm';
+import vector from '../vehicles/vector.jbeam';
+import rubezh from '../vehicles/rubezh.jbeam';
+import iskra from '../vehicles/iskra.jbeam';
 
 const copy = o => JSON.parse(JSON.stringify(o)), $ = s => document.querySelector(s), touch = matchMedia('(pointer:coarse)').matches;
 class Game {
@@ -14,7 +19,7 @@ class Game {
   async init() {
     this.persistent = await store.init(); const s = await store.get('set'), p = await store.get('prog'); if (s) { for (const k in this.set) if (typeof s[k] === typeof this.set[k]) this.set[k] = s[k]; this.set.layout = { ...copy(LAYOUT), ...s.layout }; } if (p && p.best) this.prog = { open: clamp(p.open | 0, 1, 5), best: p.best }; this.set.q = clamp(this.set.q | 0, 0, 3); this.set.car = clamp(this.set.car | 0, 0, CARS.length - 1);
     if (touch) document.documentElement.classList.add('touch'); this.ui = new UI(this); await document.fonts?.ready; await new Promise(r => setTimeout(r, 30)); const cv = $('#gl');
-    this.world = new World(); this.view = new View(cv, this.set.q); this.view.setCity(this.world.city); this.input = new Input(this); this.audio.vol = this.set.vol; this.ui.layout(this.set.layout);
+    useSoft(await WebAssembly.compile(core), { vector, rubezh, iskra }); this.world = new World(); this.view = new View(cv, this.set.q); this.view.setCity(this.world.city); this.input = new Input(this); this.audio.vol = this.set.vol; this.ui.layout(this.set.layout);
     addEventListener('resize', () => { this.view.resize(); this.ui.layout(this.set.layout); this.ui.tkey = ''; }); document.addEventListener('visibilitychange', () => { if (document.hidden) { if (this.state === 'play') this.act('pause'); this.audio.x?.suspend().catch(() => {}); } else this.audio.x?.resume().catch(() => {}); });
     cv.addEventListener('webglcontextlost', e => { e.preventDefault(); this.dead = true; }); cv.addEventListener('webglcontextrestored', () => location.reload()); this.menu(); requestAnimationFrame(t => { this.last = t; this.loop(t); });
   }

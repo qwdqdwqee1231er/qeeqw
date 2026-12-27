@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { U, world } from './materials.js';
-import { lerp, clamp, hash2 } from '../util.js';
+import { lerp, clamp } from '../util.js';
+import { chassis } from '../soft.js';
 // Кузов строится лофтом по сечениям: боковины с настоящими вырезами под колёса, капот, бамперы, двери, остекление, салон.
 // Вершинные атрибуты: color, aS = (краска, номер фонаря, шероховатость, металл). Фонари: 1 фары, 2 стопы, 3 левый и 4 правый поворотник, 5 приборы
 const col = h => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
@@ -103,27 +104,48 @@ transformed.z-=iK.x*smoothstep(1.-iK.x*2.6/iD.z,1.,q.z)*(1.+.25*j);transformed.z
   });
   m.customProgramCacheKey = () => 'car' + key; return m;
 }
-// Смятие на процессоре: каждый удар сдвигает вершины вдоль направления удара с заломами
-export function deform(base, out, S, o, n, tick) {
-  for (let i = 0; i < base.length; i += 3) { let x = base[i], y = base[i + 1], z = base[i + 2]; for (let e = 0; e < n; e++) { const k = o + e * 8; if (S[k + 7] > tick) continue; const nx = S[k + 3], nz = S[k + 4], d = S[k + 5], rad = S[k + 6], ax = x - S[k], az = z - S[k + 2], s = ax * nx + az * nz, lat = Math.abs(-ax * nz + az * nx), reach = d * 1.7 + 0.25; if (s > reach || d < 0.004) continue; const fs = 1 - clamp(s / reach, 0, 1), fl = 1 - clamp((lat - rad * 0.55) / (rad * 0.9), 0, 1), f = fs * fl * fl * (3 - 2 * fl), j = Math.sin(x * 17 + y * 29 + e) * Math.sin(z * 23 - y * 11) * 0.16; const mv = Math.min(d * f * (1 + j), Math.max(0, d - Math.max(0, s) * 0.25)); x += nx * mv; z += nz * mv; y += d * f * (j * 1.3 + (y > 0 ? 0.1 : -0.02)); x += (hash2(i, e) % 100) / 100 * 0.018 * d * f; } out[i] = x; out[i + 1] = y; out[i + 2] = z; }
+// Кузов натянут на узлы мягкого тела: у каждого узла своя рамка из двух соседей, вершина следует за тремя ближайшими
+class Skin {
+  constructor(key, base, ch) {
+    const own = [...ch.grp.keys()].filter(i => ch.grp[i] === key), N = this.N = own.length ? own : [...ch.grp.keys()].filter(i => /^(chassis|rail|roof)$/.test(ch.grp[i])), R = this.R = N.map(i => [ch.rest[i * 3], ch.rest[i * 3 + 1], ch.rest[i * 3 + 2]]), d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+    this.cur = R.map(r => r.slice()); this.last = new Float32Array(N.length * 3); this.M = R.map(() => new Float64Array(9)); this.st = new Float64Array(N.length); this.nb = R.map((r, i) => { const o = [...R.keys()].filter(j => j !== i).sort((a, b) => d(r, R[a]) - d(r, R[b])), j = o[0], k = o.find(k => k !== j && Math.hypot(...cross(norm(sub(R[j], r)), norm(sub(R[k], r)))) > 0.5); return k === undefined ? null : [j, k]; });
+    this.inv = R.map((r, i) => { if (!this.nb[i]) return null; const [a, b, c] = this.axes(R, i), t = cross(b, c), u = cross(c, a), v = cross(a, b), D = a[0] * t[0] + a[1] * t[1] + a[2] * t[2]; return [t, u, v].map(q => q.map(x => x / D)); });
+    const n = base.length / 3, m = Math.min(3, N.length); this.ix = new Uint8Array(n * 3); this.w = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { const p = [base[i * 3], base[i * 3 + 1], base[i * 3 + 2]], o = [...R.keys()].map(k => [d(p, R[k]) + 0.02, k]).sort((a, b) => a[0] - b[0]), far = o[3]?.[0] ?? o[m - 1][0] * 2; let sum = 0; for (let k = 0; k < m; k++) { const q = ((far - o[k][0]) / (far * o[k][0]) + 1e-6) ** 2; this.ix[i * 3 + k] = o[k][1]; this.w[i * 3 + k] = q; sum += q; } for (let k = 0; k < m; k++) this.w[i * 3 + k] /= sum; }
+  }
+  axes(P, i) { const [j, k] = this.nb[i], a = sub(P[j], P[i]), b = sub(P[k], P[i]); return [a, b, norm(cross(a, b))]; }
+  update(D, g) { // D: смещения узлов в осях салона. Возвращает true, если форма изменилась
+    let far = 0, big = 0; const { N, R, cur, last } = this; for (let i = 0; i < N.length; i++) for (let k = 0; k < 3; k++) { const d = D[N[i] * 3 + k], q = i * 3 + k; far = Math.max(far, Math.abs(d - last[q])); big = Math.max(big, Math.abs(d)); }
+    if (far < 0.012 && !(big < 0.012 && this.bent)) return false; const p = g.attributes.position.array, nn = g.attributes.normal.array, B = g.userData.base, nb = g.userData.nb; for (let i = 0; i < N.length; i++) for (let k = 0; k < 3; k++) last[i * 3 + k] = D[N[i] * 3 + k];
+    if (big < 0.012) { const was = this.bent; this.bent = false; last.fill(0); if (was) { p.set(B); nn.set(nb); } return was; }
+    this.bent = true; for (let i = 0; i < N.length; i++) for (let k = 0; k < 3; k++) cur[i][k] = R[i][k] + last[i * 3 + k];
+    for (let i = 0; i < N.length; i++) { const M = this.M[i]; if (!this.nb[i]) { M.set([1, 0, 0, 0, 1, 0, 0, 0, 1]); continue; } const E = this.axes(cur, i), I = this.inv[i]; for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) M[r * 3 + c] = E[0][r] * I[0][c] + E[1][r] * I[1][c] + E[2][r] * I[2][c]; const [j, k] = this.nb[i], l = (P, a) => Math.hypot(...sub(P[a], P[i])); this.st[i] = Math.min(0.7, Math.abs(l(cur, j) / l(R, j) - 1) + Math.abs(l(cur, k) / l(R, k) - 1)); }
+    for (let i = 0; i < p.length; i += 3) {
+      const bx = B[i], by = B[i + 1], bz = B[i + 2], ax = nb[i], ay = nb[i + 1], az = nb[i + 2]; let x = 0, y = 0, z = 0, u = 0, v = 0, w = 0, st = 0;
+      for (let k = 0; k < 3; k++) { const q = this.w[i + k]; if (!q) continue; const n = this.ix[i + k], M = this.M[n], r = R[n], c = cur[n], dx = bx - r[0], dy = by - r[1], dz = bz - r[2]; x += q * (c[0] + M[0] * dx + M[1] * dy + M[2] * dz); y += q * (c[1] + M[3] * dx + M[4] * dy + M[5] * dz); z += q * (c[2] + M[6] * dx + M[7] * dy + M[8] * dz); u += q * (M[0] * ax + M[1] * ay + M[2] * az); v += q * (M[3] * ax + M[4] * ay + M[5] * az); w += q * (M[6] * ax + M[7] * ay + M[8] * az); st += q * this.st[n]; }
+      const l = 1 / (Math.hypot(u, v, w) || 1), j = Math.sin(bx * 23 + bz * 17) * Math.sin(by * 29 - bz * 11) * 0.09 * st; u *= l; v *= l; w *= l; p[i] = x + u * j; p[i + 1] = y + v * j; p[i + 2] = z + w * j; nn[i] = u; nn[i + 1] = v; nn[i + 2] = w;
+      if (i % 9 === 6 && st > 0.02) { const a = i - 6, e1 = [p[a + 3] - p[a], p[a + 4] - p[a + 1], p[a + 5] - p[a + 2]], e2 = [p[a + 6] - p[a], p[a + 7] - p[a + 1], p[a + 8] - p[a + 2]], n = norm(cross(e1, e2)), f = Math.min(0.75, st * 4); for (let k = 0; k < 9; k++) nn[a + k] = lerp(nn[a + k], n[k % 3], f); } // мятый металл получает грани
+    }
+    return true;
+  }
 }
 export class CarView { // машина игрока или копия
   constructor(spec, { ghost, clear } = {}) {
-    this.spec = spec; this.ghost = ghost; this.g = new THREE.Group(); this.u = { uPaint: { value: new THREE.Color(spec.color) }, uLights: { value: new THREE.Vector4() }, uSel: { value: 1 } }; const b = buildCar(spec, true); this.model = b; this.panels = {}; this.mat = carMaterial({ u: this.u, clear, ghost }); this.glassMat = ghost ? this.mat : carMaterial({ u: this.u, glass: true }); this.stamp = '';
-    for (const k of PANELS) { const g = b.geo[k]; if (!g.attributes.position.count) continue; g.userData.base = g.attributes.position.array.slice(); g.userData.nb = g.attributes.normal.array.slice(); const m = new THREE.Mesh(g, k === 'glass' ? this.glassMat : this.mat); m.castShadow = !ghost && k !== 'glass'; m.receiveShadow = !ghost; m.frustumCulled = false; if (k === 'glass') m.renderOrder = 3; this.g.add(m); this.panels[k] = m; }
+    this.spec = spec; this.ghost = ghost; this.g = new THREE.Group(); this.u = { uPaint: { value: new THREE.Color(spec.color) }, uLights: { value: new THREE.Vector4() }, uSel: { value: 1 } }; const b = buildCar(spec, true); this.model = b; this.panels = {}; this.mat = carMaterial({ u: this.u, clear, ghost }); this.glassMat = ghost ? this.mat : carMaterial({ u: this.u, glass: true }); this.ch = chassis(spec);
+    for (const k of PANELS) { const g = b.geo[k]; if (!g.attributes.position.count) continue; g.userData.base = g.attributes.position.array.slice(); g.userData.nb = g.attributes.normal.array.slice(); g.userData.skin = new Skin(k, g.userData.base, this.ch); const m = new THREE.Mesh(g, k === 'glass' ? this.glassMat : this.mat); m.castShadow = !ghost && k !== 'glass'; m.receiveShadow = !ghost; m.frustumCulled = false; if (k === 'glass') m.renderOrder = 3; this.g.add(m); this.panels[k] = m; }
     this.wheels = []; const wg = wheelGeo(true), cg = caliperGeo(); for (let i = 0; i < 4; i++) { const hub = new THREE.Group(), w = new THREE.Mesh(wg, this.mat), c = new THREE.Mesh(cg, this.mat), s = i & 1 ? -1 : 1; hub.scale.set(s * spec.R, spec.R, spec.R); if (s < 0) hub.scale.set(spec.R, spec.R, spec.R); w.rotation.y = 0; if (i & 1) { w.scale.x = -1; c.scale.x = -1; } w.castShadow = !ghost; hub.add(w); if (!ghost) hub.add(c); this.g.add(hub); this.wheels.push({ hub, w }); }
     this.steer = new THREE.Mesh(steeringGeo(), this.mat); this.steer.position.set(...b.wheelPos); this.steer.rotation.order = 'YXZ'; this.g.add(this.steer);
     if (!ghost) this.needles = [0.075, -0.075].map(x => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.004, 0.002).translate(0.014, 0, 0), new THREE.MeshBasicMaterial({ color: 0xff5a1a })); m.position.set(b.dial[0] + x, b.dial[1], b.dial[2]); this.g.add(m); return m; });
   }
   dials(rpm, speed) { this.needles[0].rotation.z = DIAL(Math.min(1.05, rpm)); this.needles[1].rotation.z = DIAL(Math.min(1.05, speed)); }
   clear(on) { if (this.ghost || on === !!this.mat.isMeshPhysicalMaterial) return; const old = this.mat; this.mat = carMaterial({ u: this.u, clear: on }); this.g.traverse(o => { if (o.material === old) o.material = this.mat; }); old.dispose(); }
-  damage(S, o, n, parts, tick) { // S[o..]: события деформации, пересчёт только при изменении
-    let sum = 0; for (let e = 0; e < n; e++) if (S[o + e * 8 + 7] <= tick) sum += S[o + e * 8 + 5] + e; const st = n + '|' + sum.toFixed(3); for (let i = 0; i < 8; i++) { const p = this.panels[PART_PANEL[i]]; if (p) p.visible = !(parts & (1 << i)); } for (let i = 0; i < 4; i++) this.wheels[i].hub.visible = !(parts & (256 << i)); if (st === this.stamp) return; this.stamp = st;
-    for (const k in this.panels) { const g = this.panels[k].geometry, p = g.attributes.position; if (!sum) { p.array.set(g.userData.base); g.attributes.normal.array.set(g.userData.nb); } else { deform(g.userData.base, p.array, S, o, n, tick); normals(g); } p.needsUpdate = g.attributes.normal.needsUpdate = true; }
+  shape(D, parts) { // у машины игрока оторванные детали остаются в мире, у копии исчезают
+    for (let i = 0; i < 8; i++) { const p = this.panels[PART_PANEL[i]]; if (p) p.visible = !this.ghost || !(parts & (1 << i)); } if (this.ghost) for (let i = 0; i < 4; i++) this.wheels[i].hub.visible = !(parts & (256 << i));
+    for (const k in this.panels) { const g = this.panels[k].geometry; if (this.panels[k].visible && g.userData.skin.update(D, g)) g.attributes.position.needsUpdate = g.attributes.normal.needsUpdate = true; }
+  }
+  hubs(D, wn) { // колёса игрока стоят там, где их держит подвеска: видны развал, ход и погнутые рычаги
+    const R = this.ch.rest; for (let i = 0; i < 4; i++) { const a = wn[i * 4] * 3, b = wn[i * 4 + 1] * 3, h = this.wheels[i].hub, s = i & 1 ? -1 : 1, P = k => R[k] + D[k]; X.set(P(b) - P(a), P(b + 1) - P(a + 1), P(b + 2) - P(a + 2)).multiplyScalar(s).normalize(); Z.crossVectors(X, Y.set(0, Math.abs(X.y) > 0.98 ? 0 : 1, Math.abs(X.y) > 0.98 ? 1 : 0)).normalize(); Y.crossVectors(Z, X); h.quaternion.setFromRotationMatrix(BM.makeBasis(X, Y, Z)); h.position.set((P(a) + P(b)) / 2, (P(a + 1) + P(b + 1)) / 2, (P(a + 2) + P(b + 2)) / 2); }
   }
   dispose() { this.g.parent?.remove(this.g); this.g.traverse(o => o.geometry?.dispose()); this.mat.dispose(); this.glassMat.dispose(); this.needles?.forEach(m => m.material.dispose()); }
 }
-function normals(g) { // смятые места получают гранёные нормали, целые сохраняют гладкие
-  const p = g.attributes.position.array, b = g.userData.base, n = g.attributes.normal.array, nb = g.userData.nb; for (let i = 0; i < p.length; i += 9) { let mv = 0; for (let k = 0; k < 9; k++) mv += Math.abs(p[i + k] - b[i + k]); if (mv < 0.01) { for (let k = 0; k < 9; k++) n[i + k] = nb[i + k]; continue; } const ax = p[i + 3] - p[i], ay = p[i + 4] - p[i + 1], az = p[i + 5] - p[i + 2], bx = p[i + 6] - p[i], by = p[i + 7] - p[i + 1], bz = p[i + 8] - p[i + 2]; let x = ay * bz - az * by, y = az * bx - ax * bz, z = ax * by - ay * bx; const l = Math.hypot(x, y, z) || 1, f = Math.min(0.8, mv * 3); for (let k = 0; k < 9; k += 3) { n[i + k] = lerp(nb[i + k], x / l, f); n[i + k + 1] = lerp(nb[i + k + 1], y / l, f); n[i + k + 2] = lerp(nb[i + k + 2], z / l, f); } }
-}
-export const PARTGEO = PART_PANEL;
+const X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(), BM = new THREE.Matrix4();
