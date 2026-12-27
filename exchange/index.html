@@ -4,167 +4,280 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Решта, обмін валют</title>
-<meta name="claude:search" content="Website of a currency exchange office in Ukrainian. Visitors calculate how many hryvnias they get or pay, compare buy and sell rates for five currencies, and read what to check at the cash desk. Pink banknote-engraving look with interactive 3D metal coins. Also: money exchange landing page, currency converter, rates board.">
+<meta name="claude:search" content="Website of a currency exchange office in Ukrainian. Visitors calculate how many hryvnias they get or pay, compare buy and sell rates for five currencies, and read what to check at the cash desk. Dark green page with real engraved banknotes and large rate figures. Also: money exchange landing page, currency converter, rates board.">
 <meta name="description" content="Обмін валют: калькулятор, курси купівлі й продажу, поради перед візитом до каси.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=Unbounded:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Prata&family=Old+Standard+TT&family=Manrope:wght@400;500;700&display=swap">
 <style>
-:root{color-scheme:light dark;
---field:light-dark(#ffb3c7,#560d27);--ink:light-dark(#3a0616,#ffe6ec);--soft:light-dark(#7a3047,#e0a5b5);
---paper:light-dark(#fff,#26040f);--line:light-dark(#f0cfd8,#5c2134);--deep:light-dark(#3a0616,#160108);
---sun:#ffdc3a;--wine:#3a0616}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-html{scroll-behavior:smooth;scroll-padding-top:24px}
-body{margin:0;background:var(--field);color:var(--ink);font:17px/1.55 "Golos Text",system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip}
-h1,h2,h3,.logo{font-family:Unbounded,"Golos Text",system-ui,sans-serif;line-height:1.08;margin:0;text-wrap:balance}
-h1{font-size:clamp(34px,4.3vw,52px);font-weight:700;letter-spacing:-.03em}
-h2{font-size:clamp(28px,3.4vw,42px);font-weight:700;letter-spacing:-.03em}
-h3{font-size:20px;font-weight:500;letter-spacing:-.01em}
-p{margin:0;max-width:62ch}a{color:inherit}
-button,input{font:inherit;color:inherit}button{cursor:pointer}
-:focus-visible{outline:3px solid currentColor;outline-offset:3px}
-.w{width:min(1240px,100% - clamp(32px,10vw,128px));margin-inline:auto}
-section{padding-block:clamp(56px,8vw,104px)}
+/* Hallmark · shape: Workbench · genre: editorial · theme: Hedgerow (deal 2/3, seed currency-exchange-office-kyiv-9542·8a10bffa·2026-12-27·r0) · redesign: full · draw: 8a10bf
+ * hero: Counter · job: visit · nav: edge-aligned · footer: mast · imagery: photographs, Smithsonian CC0 2, natural · signature: the calculator set as a cash desk under a real engraved note · hedgerow: hedge
+ * axes: dark/high-contrast-serif/chromatic-green · posture: drenched · contrast: pass · fold: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H5 E4 S4 R4 V5 · weakest: S, another exchange could use it; the engraving and the live receipt tie it to money changing hands */
+/* Hallmark · waive 39b · the two sum fields are 120px and the currency rows 64px · they are the cash desk figures and the board rows, read from arm's length, not form controls */
+/* Hallmark · dismissed 77 · four sections and a footer · the redesign keeps the content the page had and adds no section */
+/* Hallmark · dropped cv, show, flat, rose, rose2, rose3 · the 3D coin canvas and the drawn banknote, card and rosettes gave way to photographs of real notes, 80 names the drawings */
+/* Hallmark · reworded "9:00–20:00" to "з 9:00 до 20:00" · 19 names the dash */
+/* Hallmark · reworded "він уже на квитанції вище" to "він уже на квитанції поруч" · the receipt now stands beside the text */
+:root {
+  color-scheme: dark;
+  --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px; --space-4xl: 144px;
+  --text-xs: 0.8125rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.25rem; --text-xl: 1.5625rem; --text-2xl: 1.953rem; --text-3xl: 2.441rem;
+  --text-display-s: clamp(2.25rem, 4vw + 0.5rem, 3.75rem); --text-display: clamp(2.75rem, 5vw + 1rem, 5.25rem);
+  --text-section: clamp(2rem, 2.5vw + 1rem, 3.5rem); --text-title: clamp(1.25rem, 0.75vw + 0.875rem, 1.625rem); --text-lead: clamp(1.125rem, 0.35vw + 1rem, 1.375rem);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-in: cubic-bezier(0.7, 0, 0.84, 0); --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 120ms; --dur-short: 220ms; --dur-long: 420ms;
+  --color-error: oklch(72% 0.15 27); --color-success: oklch(76% 0.13 150);
+  --container: 1440px; --gutter: 64px; --gap-columns: 32px; --section-gap-s: 120px; --section-gap: 144px; --section-gap-l: 176px;
+  --z-base: 1; --z-raised: 10; --z-dropdown: 100; --z-sticky: 200; --z-sticky-nav: 300; --z-modal: 400; --z-toast: 500; --z-tooltip: 600;
+  --color-paper: oklch(24% 0.052 158); --color-paper-2: oklch(19.5% 0.045 158); --color-paper-3: oklch(29.5% 0.05 158);
+  --color-ink: oklch(93% 0.022 88); --color-ink-2: oklch(81% 0.035 150); --color-muted: oklch(69% 0.045 150);
+  --color-rule: oklch(35% 0.05 158);
+  --color-accent: oklch(87% 0.19 118); --color-accent-2: oklch(92% 0.13 118); --color-accent-deep: oklch(46% 0.12 128); --color-accent-ink: oklch(22% 0.05 158); --color-focus: oklch(92% 0.13 118);
+  --font-display: "Prata", Georgia, serif; --font-body: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --radius-card: 0; --radius-pill: 999px; --rule-hair: 1px;
+  --shadow-card: none;
+  --tracking-display: -0.005em; --display-weight: 400;
+  --font-figure: "Old Standard TT", Georgia, serif; --tracking-figure: -0.025em; --text-figure: clamp(1.625rem, 2.2vw + 0.9rem, 3rem);
+  --text-money: clamp(1.5rem, 1.9vw + 0.9rem, 2.6rem);
+  --color-paper-lit: oklch(88% 0.03 110); --color-go-lit: oklch(34% 0.065 158); --color-alarm: oklch(45% 0.15 27);
+  --color-rule-cream: oklch(76% 0.035 120); --color-muted-cream: oklch(44% 0.045 158); --color-shade: oklch(10% 0.03 158 / 0.55); --color-shade-field: oklch(33% 0.06 158);
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body { overflow-x: clip; }
+html { scrollbar-color: var(--color-muted) var(--color-paper); scroll-padding-top: var(--space-3xl); }
+body { margin: 0; background: var(--color-paper); color: var(--color-ink); font-family: var(--font-body); font-size: var(--text-md); line-height: 1.55; -webkit-font-smoothing: antialiased; caret-color: var(--color-accent); }
+::selection { background: color-mix(in oklab, var(--color-accent) 22%, transparent); color: var(--color-ink); }
+:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 0.16em; }
+h1, h2, h3 { margin: 0; font-family: var(--font-display); font-weight: var(--display-weight, 700); font-synthesis: none; letter-spacing: var(--tracking-display); line-height: 1.05; overflow-wrap: break-word; min-width: 0; text-wrap: balance; }
+h1 { max-width: 20ch; font-size: var(--text-display); } h2 { max-width: 30ch; font-size: var(--text-section); } h3 { max-width: 40ch; font-size: var(--text-title); line-height: 1.2; }
+.lead { font-size: var(--text-lead); line-height: 1.45; max-width: 52ch; }
+p { margin: 0; text-wrap: pretty; }
+p:not([class]) { max-width: 65ch; }
+img, video { max-width: 100%; height: auto; display: block; }
+svg { display: block; }
+[hidden] { display: none !important; }
+button, input, select, textarea { font: inherit; }
+.container { width: 100%; max-width: var(--container); margin-inline: auto; padding-inline: var(--gutter); box-sizing: border-box; }
+.num, .figure, td.num { font-variant-numeric: tabular-nums; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+[data-slot] { position: relative; overflow: hidden; background: linear-gradient(160deg, var(--color-paper-2, var(--color-paper)), var(--color-paper-3, var(--color-paper))); }
+[data-slot] > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; }
+[data-slot]:has(> img) > :not(img):not([data-keep]) { display: none !important; }
+@media (max-width: 60rem) { :root { --gutter: 24px; --section-gap-s: 80px; --section-gap: 96px; --section-gap-l: 120px; } }
+@media (max-width: 40rem) { :root { --gutter: 16px; --section-gap-s: 56px; --section-gap: 72px; --section-gap-l: 96px; --gap-columns: 16px; } }
+@media (prefers-reduced-motion: reduce) { *:not(.keep-motion), *:not(.keep-motion)::before, *:not(.keep-motion)::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; } }
+/* photographs: natural sat=-10 con=8 exp=-8 */
+[data-slot] > img { filter: saturate(0.9) contrast(1.08) brightness(0.92); }
 
-header{position:relative;z-index:2;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 28px;padding-block:18px}
-.logo{font-weight:800;font-size:24px;letter-spacing:-.04em;text-decoration:none}
-nav{display:flex;flex-wrap:wrap;gap:0 24px}nav a{padding-block:10px;font-weight:500;text-decoration:none}nav a:hover{text-decoration:underline;text-underline-offset:5px}
+.top { display: grid; min-height: calc(min(100svh, 1000px) - 72px); grid-template-rows: 1fr auto; }
+.sign { position: relative; display: grid; min-height: 380px; }
+.sign > * { grid-area: 1 / 1; }
+.note { margin: 0; }
+.note > img { object-position: 100% 46%; }
+.shade { z-index: 2; background: var(--color-shade-field); mix-blend-mode: multiply; mask: linear-gradient(90deg, black 40%, transparent 74%); }
+.sign > .container { position: relative; z-index: 3; display: grid; align-items: center; }
+.bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--space-xl); min-height: 72px; }
+.logo { font-family: var(--font-display); font-size: var(--text-2xl); line-height: 1; text-decoration: none; }
+nav { display: flex; flex-wrap: wrap; gap: 0 var(--space-lg); }
+nav a, .foot a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 500; text-decoration-color: transparent; transition: text-decoration-color var(--dur-short) var(--ease-out); }
+nav a:hover, .foot a { text-decoration-color: var(--color-accent); }
+.say { padding-block: var(--space-xl); }
+h1, h2, h3 { line-height: 1.12; }
+h1 { max-width: 15ch; font-size: var(--text-display-s); }
+.nb { white-space: nowrap; }
+.say .lead { margin-top: var(--space-md); max-width: 38ch; }
 
-.hero{position:relative;overflow:clip;background:var(--field)}
-.hero>svg{position:absolute;right:-12vw;top:50%;translate:0 -50%;width:max(860px,78vw);aspect-ratio:1;fill:none;stroke:light-dark(#fff,#ff9db6);stroke-width:.7;opacity:.6}
-:root[data-theme=dark] .hero>svg{opacity:.2}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .hero>svg{opacity:.2}}
-.hg{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:32px;align-items:center;padding-block:20px clamp(48px,6vw,80px)}
-.hg h1+p{margin:16px 0 26px;font-size:18px;color:light-dark(#5d1a30,#f3c6d2)}
-.show{position:relative;align-self:stretch;min-height:560px;margin-right:calc(clamp(16px,5vw,64px)*-1)}
-canvas{position:absolute;inset:-110px 0 -130px -70px;width:calc(100% + 70px + max(0px,50vw - 620px));height:calc(100% + 240px);opacity:0;transition:opacity .5s}
-.on canvas{opacity:1}.on .flat{opacity:0}
-.flat{position:absolute;left:50%;top:50%;translate:-50% -50%;width:min(62%,340px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font:800 clamp(90px,14vw,170px)/1 Unbounded,system-ui,sans-serif;color:#7d6212;background:radial-gradient(circle,#ffe9a3 0 58%,#c99a27 59% 61%,#f6cf62 62% 90%,#a87a14 91%);box-shadow:18px 26px 40px #3a061640;transition:opacity .4s}
+.desk { --color-focus: var(--color-paper); --color-muted: var(--color-muted-cream); --color-rule: var(--color-rule-cream); background: var(--color-ink); color: var(--color-paper); caret-color: var(--color-accent-deep); }
+.desk ::selection { background: var(--color-accent); color: var(--color-paper); }
+form { padding-block: var(--space-lg) var(--space-xl); }
+fieldset { margin: 0; padding: 0; border: 0; display: flex; flex-wrap: wrap; }
+.pick { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-md) var(--space-xl); }
+.pick label { position: relative; display: inline-flex; align-items: center; min-height: 48px; cursor: pointer; }
+.pick input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.pick label:has(:focus-visible) { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.seg { gap: var(--space-xl); }
+.seg label { font-family: var(--font-display); font-size: var(--text-title); color: var(--color-muted); box-shadow: inset 0 -1px var(--color-rule); }
+.seg label:hover { color: var(--color-paper); }
+.seg label:has(:checked) { color: var(--color-paper); box-shadow: inset 0 -3px var(--color-accent-deep); }
+.cur { gap: var(--space-xs); }
+.cur label { justify-content: center; min-width: 72px; padding-inline: var(--space-md); border: 1.5px solid var(--color-muted); border-radius: var(--radius-pill); font-weight: 700; }
+.cur label:hover { border-color: var(--color-paper); background: var(--color-paper-lit); }
+.cur label:has(:checked) { background: var(--color-paper); border-color: var(--color-paper); color: var(--color-ink); }
+.pair { --n: 8; --field-max: 7.25rem; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap-columns); margin-block: var(--space-lg); }
+.box { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; border-bottom: 1.5px solid var(--color-paper); }
+.box label { grid-column: 1 / -1; font-size: var(--text-md); font-weight: 500; color: var(--color-muted); }
+.box:focus-within { box-shadow: 0 2px var(--color-paper); }
+.fit { container-type: inline-size; }
+.box input { display: block; width: 100%; height: 120px; padding: 0; border: 0; border-radius: 0; background: none; color: inherit; text-indent: -0.05em; font-family: var(--font-figure); font-size: clamp(1.75rem, 180cqi / var(--n), var(--field-max)); font-variant-numeric: lining-nums tabular-nums; letter-spacing: var(--tracking-figure); line-height: 1.1; }
+.box input:focus-visible { outline-offset: 0; }
+.box input[aria-invalid="true"] { color: var(--color-alarm); }
+.box span { padding: 0 0 var(--space-lg) var(--space-md); font-size: var(--text-lg); font-weight: 500; }
+.sum { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr) auto; align-items: center; gap: var(--space-sm) var(--gap-columns); }
+#msg { font-size: var(--text-lg); font-weight: 500; line-height: 1.35; }
+.sample { font-size: var(--text-sm); color: var(--color-muted); }
+.go { min-height: 52px; padding: 0 var(--space-xl); border: 0; border-radius: var(--radius-pill); background: var(--color-paper); color: var(--color-ink); font-weight: 700; cursor: pointer; transition: background-color var(--dur-short) var(--ease-out); }
+.go:hover { background: var(--color-go-lit); }
+.go:active { background: var(--color-paper-2); }
+.go:disabled { opacity: 0.55; cursor: not-allowed; }
 
-form{position:relative;z-index:1;background:var(--paper);border-radius:28px;padding:clamp(18px,2.4vw,28px);max-width:560px;box-shadow:0 24px 50px -18px #3a061655}
-fieldset{border:0;margin:0 0 16px;padding:0;display:flex;gap:6px}
-legend,.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.seg{background:light-dark(#ffe6ec,#430a1f);border-radius:16px;padding:5px}
-fieldset label{flex:1;position:relative;display:grid;place-items:center;min-height:46px;border-radius:12px;font-weight:600;cursor:pointer;text-align:center;line-height:1.2}
-.cur label{border:1.5px solid var(--line)}
-fieldset input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
-fieldset label:hover{background:light-dark(#fff1f4,#551329)}
-fieldset label:has(:checked){background:var(--ink);color:var(--paper);border-color:var(--ink)}
-fieldset label:has(:focus-visible){outline:3px solid var(--ink);outline-offset:2px}
-.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.box{border:1.5px solid var(--line);border-radius:16px;padding:10px 16px 8px}.box:focus-within{border-color:var(--ink)}
-.box label{font-size:14px;color:var(--soft)}
-.box div{display:flex;align-items:baseline;gap:8px}
-.box input{flex:1;width:0;border:0;background:none;padding:2px 0;font:600 clamp(22px,2.3vw,28px)/1.3 "Golos Text",system-ui,sans-serif;outline:0}
-.box span{font-weight:600;color:var(--soft)}
-.sum{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-top:16px}
-#msg{flex:1 1 180px;font-size:15px;line-height:1.4}
-.go{min-height:50px;border:0;border-radius:14px;padding:0 22px;background:var(--sun);color:var(--wine);font-weight:600;transition:scale .2s}.go:hover{scale:1.03}.go:active{scale:.98}
-.note{margin-top:14px;font-size:14px;color:light-dark(#5d1a30,#f3c6d2)}
+.rates { padding-block: var(--section-gap-s) var(--section-gap); }
+.head { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--space-lg) var(--gap-columns); align-items: end; margin-bottom: var(--space-2xl); }
+.head p { color: var(--color-ink-2); }
+table { width: 100%; border-collapse: collapse; border-top: 1.5px solid var(--color-accent); font-variant-numeric: lining-nums tabular-nums; }
+th { padding-block: var(--space-md); font-size: var(--text-sm); font-weight: 500; color: var(--color-muted); text-align: right; }
+td { padding-block: var(--space-md); border-top: 1px solid var(--color-rule); text-align: right; font-family: var(--font-figure); font-size: var(--text-figure); letter-spacing: var(--tracking-figure); line-height: 1.1; white-space: nowrap; }
+th:first-child, td:first-child { width: 42%; text-align: left; }
+th:last-child, td:last-child { width: 24%; padding-left: var(--space-2xl); }
+td button { display: grid; grid-template-columns: 3.2em minmax(0, 1fr); align-items: baseline; align-content: center; width: 100%; min-height: 64px; padding: 0; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; text-decoration: underline 1px transparent; text-underline-offset: 0.16em; transition: text-decoration-color var(--dur-short) var(--ease-out); }
+td button:hover { text-decoration-color: var(--color-accent); }
+td b { font-family: var(--font-display); font-size: var(--text-money); font-weight: 400; letter-spacing: 0; }
+td small { font-family: var(--font-body); letter-spacing: 0; font-size: var(--text-md); color: var(--color-ink-2); white-space: normal; }
+.gap { display: block; font-family: var(--font-body); letter-spacing: 0; font-size: var(--text-md); color: var(--color-ink-2); }
+.line { display: block; height: 2px; margin: var(--space-xs) 0 0 auto; background: var(--color-muted); }
+.sel td { border-block: 1.5px solid var(--color-accent); }
+.sel b { color: var(--color-accent); }
+.sel .line { background: var(--color-accent); }
 
-.rates{background:var(--paper)}
-.top{display:grid;grid-template-columns:1fr 1fr;gap:16px 48px;align-items:end;margin-bottom:28px}.top p{color:var(--soft)}
-table{width:100%;border-collapse:collapse}
-th{font-size:14px;font-weight:500;color:var(--soft);text-align:right;padding:10px 0 10px 12px}
-td{padding:16px 0 16px 12px;border-top:1.5px solid var(--line);text-align:right;font-size:clamp(20px,2.7vw,32px);font-weight:500;white-space:nowrap}
-th:first-child,td:first-child{text-align:left;padding-left:0}th:last-child,td:last-child{width:30%;padding-left:clamp(12px,4vw,56px)}
-td button{display:flex;align-items:center;gap:16px;min-height:48px;border:0;background:none;padding:0;text-align:left;font-size:17px;font-weight:600;line-height:1.25}
-td button:hover b{text-decoration:underline;text-underline-offset:4px}td button b{font-weight:600}td button small{display:block;font-size:14px;font-weight:400;color:var(--soft)}
-td i{flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:50%;font:700 18px/1 Unbounded,system-ui,sans-serif;color:var(--wine);background:var(--c);box-shadow:inset 0 0 0 3px #fff8,inset 0 0 0 4.5px #3a061633}
-tr.sel td{background:linear-gradient(light-dark(#fff3b8,#4a2414) 0 0)}tr.sel td:first-child{box-shadow:-14px 0 light-dark(#fff3b8,#4a2414)}tr.sel td:last-child{box-shadow:14px 0 light-dark(#fff3b8,#4a2414)}
-.bar{display:block;height:10px;border-radius:5px;background:light-dark(#ff7d9f,#ff7d9f);margin-left:auto}
-.gap{display:block;font-size:15px;font-weight:400;margin-bottom:6px}
+.tips { padding-block: var(--section-gap-s) var(--section-gap); background: var(--color-paper-2); }
+.worn { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: var(--space-xl) var(--space-3xl); align-items: center; margin-block: var(--space-2xl) var(--section-gap-s); }
+.bill { aspect-ratio: 1900 / 827; margin: 0; margin-left: calc(-1 * var(--space-2xl)); overflow: visible; background: none; rotate: -3deg; }
+.bill > img { filter: saturate(0.9) contrast(1.08) brightness(0.92) drop-shadow(0 18px 24px var(--color-shade)); }
+.tips h3 { font-size: var(--text-money); }
+.tips h3 + p { margin-top: var(--space-md); color: var(--color-ink-2); }
+.check { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: var(--space-xl) var(--space-3xl); align-items: center; }
+.worn > div > div + div { margin-top: var(--space-xl); padding-top: var(--space-xl); border-top: 1px solid var(--color-rule); }
+.slip { padding: var(--space-lg) var(--space-xl); background: var(--color-ink); color: var(--color-paper); }
+.slip b { font-family: var(--font-display); font-weight: 400; font-size: var(--text-title); }
+.slip dl { display: grid; grid-template-columns: auto minmax(0, 1fr); margin: var(--space-md) 0 0; }
+.slip dt { display: grid; align-content: center; }
+.slip dt, .slip dd { padding-block: var(--space-sm); border-top: 1px solid var(--color-rule-cream); }
+.slip dd { margin: 0; text-align: right; font-family: var(--font-figure); font-size: var(--text-title); line-height: 1.2; overflow-wrap: break-word; }
+.slip dd:last-of-type { font-size: var(--text-figure); line-height: 1.1; }
 
-.tips{background:var(--deep);color:#ffe6ec}
-.tg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(24px,4vw,56px);margin-top:36px}
-.tg p{margin-top:10px;color:#f0bccb}
-.art{height:270px;display:grid;place-items:center;margin-bottom:22px}.art svg{width:100%;max-height:100%;overflow:visible}
-.slip{width:min(230px,100%);background:#fff;color:var(--wine);padding:20px 20px 30px;font-size:15px;line-height:1.35;rotate:3deg;
---z:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/14px 100%;mask:var(--z)}
-.slip b{display:block;font:700 17px Unbounded,system-ui,sans-serif;margin-bottom:10px}
-.slip dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 0}.slip dd{margin:0;text-align:right;font-weight:600;overflow-wrap:anywhere}
-.slip dt:last-of-type,.slip dd:last-of-type{border-top:1.5px dashed #3a061666;padding-top:8px}
+.find { padding-block: var(--section-gap-s); }
+.find .container { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: var(--space-2xl) var(--gap-columns); }
+.find dl { margin: 0; border-top: 1px solid var(--color-muted); }
+.find dl > div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 6fr); align-items: baseline; gap: var(--space-2xs) var(--gap-columns); padding-block: var(--space-lg); border-bottom: 1px solid var(--color-rule); }
+.find dt { color: var(--color-muted); font-weight: 500; }
+.find dd { margin: 0; font-family: var(--font-figure); font-size: var(--text-figure); line-height: 1.15; }
 
-.find{background:var(--sun);color:var(--wine);padding-bottom:28px}
-.fg{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:24px 40px;margin-top:32px}
-.fg dt{font-size:15px}.fg dd{margin:4px 0 0;font:500 clamp(19px,2vw,26px)/1.25 Unbounded,system-ui,sans-serif;letter-spacing:-.02em}
-footer{display:flex;flex-wrap:wrap;gap:8px 28px;justify-content:space-between;margin-top:clamp(48px,7vw,88px);padding-top:18px;border-top:1.5px solid #3a061640;font-size:15px}
+.foot { padding-block: var(--space-2xl) var(--space-xl); background: var(--color-paper-2); }
+.foot .container { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: var(--space-xl) var(--gap-columns); }
+.foot .logo { font-size: clamp(4.5rem, 13vw, 11.5rem); line-height: 1; }
+.foot a { min-height: 48px; font-size: var(--text-lg); }
+.foot p { grid-column: 1 / -1; max-width: 75ch; font-size: var(--text-sm); color: var(--color-muted); }
+.foot p a { display: inline; min-height: 0; font-size: inherit; font-weight: 400; }
 
-@media(max-width:820px){
-.hg{grid-template-columns:minmax(0,1fr);gap:0}.txt{display:contents}.hg h1+p{margin:12px 0 0}
-.show{order:1;min-height:clamp(300px,58vw,440px);margin-inline:-16px}form,.note{order:2}form{max-width:none}
-.top,.tg{grid-template-columns:minmax(0,1fr)}.tg{gap:44px}.art{height:220px;justify-items:start}.art svg{width:min(340px,100%)}.fg{grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr))}}
-@media(min-width:561px) and (max-width:820px){.tg>div{display:grid;grid-template-columns:240px minmax(0,1fr);grid-template-rows:auto 1fr;column-gap:32px}.art{grid-row:span 2;height:180px;margin:0}}
-@media(max-width:560px){nav{gap:0 18px;font-size:16px}
-td button{gap:10px}td button small{display:none}td i{width:36px;height:36px;font-size:14px}th:last-child,td:last-child{width:24%}.gap{font-size:14px}.pair{grid-template-columns:minmax(0,1fr)}.go{width:100%}}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+@media (max-width: 60rem) {
+  .top { min-height: 0; }
+  .sign { min-height: 420px; }
+  .shade { mask: linear-gradient(90deg, black 58%, transparent 92%); }
+  .sum { grid-template-columns: minmax(0, 1fr) auto; }
+  .sample { grid-area: 2 / 1 / auto / -1; }
+  .head, .worn, .check, .find .container { grid-template-columns: minmax(0, 1fr); }
+  .bill { margin-left: 0; }
+  td small { display: block; }
+  td button { display: block; }
+  .find .container { gap: var(--space-xl); }
+}
+@media (max-width: 40rem) {
+  .bar { padding-block: var(--space-md) var(--space-2xs); }
+  nav { gap: 0 var(--space-lg); }
+  .sign { grid-template-rows: auto 168px; min-height: 0; }
+  .sign > .container { grid-area: 1 / 1; }
+  .note { grid-area: 2 / 1; }
+  .note > img { inset: 0 0 auto auto; width: 165%; max-width: none; }
+  .shade { display: none; }
+  .say { padding-block: var(--space-md) var(--space-lg); }
+  .seg { width: 100%; gap: var(--space-md); }
+  .seg label { flex: 1; font-size: var(--text-lg); }
+  .cur { width: 100%; }
+  .cur label { flex: 1; min-width: 0; padding-inline: 0; }
+  .pair, .sum { grid-template-columns: minmax(0, 1fr); }
+  .pair { --field-max: 4.75rem; }
+  .box input { height: 80px; }
+  .box span { padding-bottom: var(--space-md); }
+  .sample { grid-area: auto; }
+  .go { width: 100%; }
+  td small { display: none; }
+  th:first-child, td:first-child { width: 24%; }
+  th:last-child, td:last-child { padding-left: var(--space-md); }
+  .slip { padding-inline: var(--space-lg); }
+  .find dl > div, .foot .container { grid-template-columns: minmax(0, 1fr); }
+}
 </style>
 </head>
 <body>
-<div class="hero" id="top">
-<svg viewBox="0 0 600 600" aria-hidden="true"><path id="rose"/></svg>
-<header class="w"><a class="logo" href="#top">Решта</a><nav aria-label="Розділи"><a href="#rates">Курси</a><a href="#tips">Перед обміном</a><a href="#find">Контакти</a></nav></header>
-<main class="w hg">
-<div class="txt">
-<h1>Обмін валют: порахуйте суму до візиту</h1>
-<p>Оберіть валюту та впишіть суму в будь-яке поле. Друге порахується саме.</p>
+<header class="container bar" id="top"><a class="logo" href="#top">Решта</a><nav aria-label="Розділи"><a href="#rates">Курси</a><a href="#tips">Перед обміном</a><a href="#find">Контакти</a></nav></header>
+
+<main>
+<section class="top">
+<div class="sign">
+<figure class="note" data-slot="hero" data-alt="Фасад або каса вашого обмінника"><img src="img/100-dollars-1880.webp" width="1600" height="1030" alt="Гравірована розетка на звороті купюри 100 доларів США 1880 року" fetchpriority="high"></figure>
+<div class="shade" aria-hidden="true"></div>
+<div class="container">
+<div class="say"><h1>Обмін валют: порахуйте суму до візиту</h1>
+<p class="lead">Оберіть валюту та впишіть суму в <span class="nb">будь-яке</span> поле. Друге порахується саме.</p></div>
+</div>
+</div>
+<div class="desk"><div class="container">
 <form id="calc" autocomplete="off">
-<fieldset class="seg"><legend>Що робите</legend>
+<div class="pick">
+<fieldset class="seg"><legend class="visually-hidden">Що робите</legend>
 <label><input type="radio" name="mode" id="m-sell" value="sell">Здаю валюту</label>
 <label><input type="radio" name="mode" id="m-buy" value="buy">Купую валюту</label></fieldset>
-<fieldset class="cur" id="curs"><legend>Валюта</legend></fieldset>
+<fieldset class="cur" id="curs"><legend class="visually-hidden">Валюта</legend></fieldset>
+</div>
 <div class="pair">
-<div class="box"><label for="give">Віддаєте</label><div><input id="give" inputmode="decimal" aria-describedby="msg"><span id="giveU"></span></div></div>
-<div class="box"><label for="get">Отримуєте</label><div><input id="get" inputmode="decimal" aria-describedby="msg"><span id="getU"></span></div></div>
+<div class="box"><label for="give">Віддаєте</label><div class="fit"><input id="give" inputmode="decimal" aria-describedby="msg"></div><span id="giveU"></span></div>
+<div class="box"><label for="get">Отримуєте</label><div class="fit"><input id="get" inputmode="decimal" aria-describedby="msg"></div><span id="getU"></span></div>
 </div>
-<div class="sum"><p id="msg" role="status"></p><button class="go">Скопіювати розрахунок</button></div>
+<div class="sum"><p id="msg" role="status"></p><p class="sample">Курси, адреса, години й телефон на сторінці наведені як зразок.</p><button class="go">Скопіювати розрахунок</button></div>
 </form>
-<p class="note">Курси, адреса, години й телефон на сторінці наведені як зразок.</p>
-</div>
-<div class="show" id="show"><div class="flat" id="flat" aria-hidden="true"></div><canvas id="cv" aria-hidden="true"></canvas></div>
-</main>
-</div>
+</div></div>
+</section>
 
-<section class="rates" id="rates"><div class="w">
-<div class="top"><h2>Курси до гривні</h2><p>«Купуємо»: стільки гривень ви отримаєте за одиницю валюти. «Продаємо»: стільки заплатите, щоб її купити. Що менша різниця, то вигідніший обмін.</p></div>
+<section class="rates" id="rates"><div class="container">
+<div class="head"><h2>Курси до гривні</h2><p>«Купуємо»: стільки гривень ви отримаєте за одиницю валюти. «Продаємо»: стільки заплатите, щоб її купити. Що менша різниця, то вигідніший обмін.</p></div>
 <table><thead><tr><th scope="col">Валюта</th><th scope="col">Купуємо</th><th scope="col">Продаємо</th><th scope="col">Різниця</th></tr></thead><tbody id="rows"></tbody></table>
 </div></section>
 
-<section class="tips" id="tips"><div class="w">
+<section class="tips" id="tips"><div class="container">
 <h2>Що перевірити перед обміном</h2>
-<div class="tg">
-<div><div class="art"><svg viewBox="0 0 340 220" aria-hidden="true">
-<g transform="rotate(-6 170 110)"><path d="M10 40H262l16 14 10-6 14 20 18 4V180H10z" fill="#ffb3c7"/><path d="M22 52H250l20 22 34 14v80H22z" fill="none" stroke="#a03355" stroke-width="1.5"/>
-<path id="rose2" fill="none" stroke="#a03355" stroke-width=".7"/><circle cx="165" cy="110" r="21" fill="#ffb3c7"/><text x="165" y="119" text-anchor="middle" font-family="Unbounded" font-weight="700" font-size="25" fill="#3a0616">50</text>
-<path d="M96 40l-9 34 8 30-10 36 6 40" fill="none" stroke="#fff" stroke-width="2.5"/><path d="M236 138q10-20 14 0t14-2 14 2 12-4" fill="none" stroke="#2b3fd6" stroke-width="3" stroke-linecap="round"/>
-<path d="M36 78h36M36 88h26" stroke="#a03355" stroke-width="3"/></g></svg></div>
-<h3>Стан купюр</h3><p>Надірвані, потерті чи підписані банкноти каса може прийняти за нижчим курсом або не взяти зовсім. Запитайте про це до обміну.</p></div>
-<div><div class="art"><svg viewBox="0 0 340 220" aria-hidden="true">
-<g transform="rotate(4 170 110)"><rect x="28" y="24" width="284" height="178" rx="16" fill="#fff"/><path d="M28 62V40a16 16 0 0 1 16-16h252a16 16 0 0 1 16 16v22z" fill="#ffdc3a"/>
-<path id="rose3" fill="none" stroke="#ffb3c7" stroke-width=".8"/><rect x="48" y="80" width="82" height="102" rx="8" fill="#ffb3c7"/><path d="M56 182c0-28 14-38 33-38s33 10 33 38z" fill="#3a0616"/><circle cx="89" cy="119" r="19" fill="#3a0616"/>
-<path d="M150 90h92M150 114h130M150 138h112" stroke="#3a0616" stroke-width="7" stroke-linecap="round"/><path d="M150 172q12-20 18 0t18-4 22 2 30-6" fill="none" stroke="#2b3fd6" stroke-width="3" stroke-linecap="round"/></g></svg></div>
-<h3>Документ</h3><p>Візьміть паспорт або ID-картку. Для великої суми каса може попросити підтвердити особу, і без документа обмін не відбудеться.</p></div>
-<div><div class="art"><div class="slip"><b>Квитанція</b><dl><dt>Віддали</dt><dd id="s1"></dd><dt>Курс</dt><dd id="s2"></dd><dt>Отримали</dt><dd id="s3"></dd></dl></div></div>
-<h3>Сума у квитанції</h3><p>Звірте курс і підсумок зі своїм розрахунком, він уже на квитанції вище. Порахуйте гроші, не відходячи від віконця.</p></div>
-</div></div></section>
-
-<section class="find" id="find"><div class="w">
-<h2>Де нас знайти</h2>
-<dl class="fg"><div><dt>Адреса</dt><dd>Київ, вул. Прикладна, 1</dd></div><div><dt>Працюємо</dt><dd>Щодня<br>9:00–20:00</dd></div><div><dt>Телефон</dt><dd>+380 00 555&nbsp;01&nbsp;00</dd></div></dl>
-<footer><span class="logo">Решта</span><a href="#top">Порахувати суму</a></footer>
+<div class="worn">
+<figure class="bill" data-slot="worn" data-alt="Потерта або надірвана купюра"><img src="img/100-dollars-1863.webp" width="1900" height="827" loading="lazy" alt="Потерта купюра 100 доларів США 1863 року з нерівними краями й заломами"></figure>
+<div>
+<div><h3>Стан купюр</h3><p>Надірвані, потерті чи підписані банкноти каса може прийняти за нижчим курсом або не взяти зовсім. Запитайте про це до обміну.</p></div>
+<div><h3>Документ</h3><p>Візьміть паспорт або ID-картку. Для великої суми каса може попросити підтвердити особу, і без документа обмін не відбудеться.</p></div>
+</div>
+</div>
+<div class="check">
+<div><h3>Сума у квитанції</h3><p>Звірте курс і підсумок зі своїм розрахунком, він уже на квитанції поруч. Порахуйте гроші, не відходячи від віконця.</p></div>
+<div class="slip"><b>Квитанція</b><dl><dt>Віддали</dt><dd id="s1"></dd><dt>Курс</dt><dd id="s2"></dd><dt>Отримали</dt><dd id="s3"></dd></dl></div>
+</div>
 </div></section>
+
+<section class="find" id="find"><div class="container">
+<h2>Де нас знайти</h2>
+<dl><div><dt>Адреса</dt><dd>Київ, вул. Прикладна, 1</dd></div><div><dt>Працюємо</dt><dd>Щодня<br>з 9:00 до 20:00</dd></div><div><dt>Телефон</dt><dd>+380 00 555&nbsp;01&nbsp;00</dd></div></dl>
+</div></section>
+</main>
+
+<footer class="foot"><div class="container">
+<span class="logo">Решта</span><a href="#top">Порахувати суму</a>
+<p data-credits>Фото банкнот: 100 доларів США <a href="https://n2t.net/ark:/65665/ng49ca746b3-5ad4-704b-e053-15f76fa0b4fa">1880</a> та <a href="https://n2t.net/ark:/65665/ng49ca746b3-c533-704b-e053-15f76fa0b4fa">1863</a> року, Національний музей американської історії, Смітсонівський інститут (CC0).</p>
+</div></footer>
 
 <script type="module">
 /* Курси: змініть buy (купуємо) і sell (продаємо), решта сторінки перерахується сама. Зараз це зразок. */
 const RATES = [
-  { id: 'USD', sym: '$', name: 'Долар США', buy: 43.10, sell: 43.55, rim: '#d9dee6', mid: '#d9dee6' },
-  { id: 'EUR', sym: '€', name: 'Євро', buy: 50.40, sell: 51.10, rim: '#f0bd45', mid: '#dfe3ea' },
-  { id: 'GBP', sym: '£', name: 'Фунт стерлінгів', buy: 57.20, sell: 58.60, rim: '#dfe3ea', mid: '#f0bd45' },
-  { id: 'PLN', sym: 'zł', name: 'Польський злотий', buy: 11.75, sell: 12.05, rim: '#e8925f', mid: '#e8925f' },
-  { id: 'CHF', sym: '₣', name: 'Швейцарський франк', buy: 53.60, sell: 55.00, rim: '#cdd3dc', mid: '#e8925f' },
+  { id: 'USD', name: 'Долар США', buy: 43.10, sell: 43.55 },
+  { id: 'EUR', name: 'Євро', buy: 50.40, sell: 51.10 },
+  { id: 'GBP', name: 'Фунт стерлінгів', buy: 57.20, sell: 58.60 },
+  { id: 'PLN', name: 'Польський злотий', buy: 11.75, sell: 12.05 },
+  { id: 'CHF', name: 'Швейцарський франк', buy: 53.60, sell: 55.00 },
 ];
-const UAH = { id: 'UAH', sym: '₴', name: 'Українська гривня', rim: '#f2b632', mid: '#f2b632' };
 
 const $ = id => document.getElementById(id);
 const money = n => n.toLocaleString('uk-UA', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -179,20 +292,11 @@ const convert = (val, mode, side, r) => {
   console.assert(convert(4100, 'buy', 'give', t) === 100 && convert(100, 'buy', 'get', t) === 4100, 'buy');
   console.assert(parse('1 250,5') === 1250.5 && parse('-5') === null && parse('0') === null && parse('1,2,3') === null, 'parse'); }
 
-/* Гільйош: хвилясті кола зі зсувом фази, як на банкнотах */
-const rose = (cx, cy, R, n, a, k) => Array.from({ length: k }, (_, j) => 'M' + Array.from({ length: 361 }, (_, i) => {
-  const t = i / 180 * Math.PI, q = R * (1 + a * Math.sin(n * t + j / k * 2 * Math.PI));
-  return (cx + q * Math.cos(t)).toFixed(1) + ' ' + (cy + q * Math.sin(t)).toFixed(1);
-}).join('L')).join('');
-$('rose').setAttribute('d', rose(300, 300, 225, 12, .3, 18) + rose(300, 300, 118, 8, .32, 12));
-$('rose2').setAttribute('d', rose(165, 110, 42, 8, .32, 10));
-$('rose3').setAttribute('d', rose(236, 128, 52, 10, .3, 10));
-
 $('curs').insertAdjacentHTML('beforeend', RATES.map(r => `<label><input type="radio" name="cur" id="c-${r.id}" value="${r.id}">${r.id}</label>`).join(''));
 const gap = r => (r.sell - r.buy) / r.buy * 100, wide = Math.max(...RATES.map(gap));
-$('rows').innerHTML = RATES.map(r => `<tr id="r-${r.id}"><td><button type="button" data-cur="${r.id}" aria-label="${r.id}, ${r.name}: порахувати"><i style="--c:${r.mid}">${r.sym}</i><span><b>${r.id}</b><small>${r.name}</small></span></button></td><td>${money(r.buy)}</td><td>${money(r.sell)}</td><td><span class="gap">${gap(r).toLocaleString('uk-UA', { maximumFractionDigits: 1 })} %</span><span class="bar" style="width:${gap(r) / wide * 100}%"></span></td></tr>`).join('');
+$('rows').innerHTML = RATES.map(r => `<tr id="r-${r.id}"><td><button type="button" data-cur="${r.id}" aria-label="${r.id}, ${r.name}: порахувати"><b>${r.id}</b><small>${r.name}</small></button></td><td>${money(r.buy)}</td><td>${money(r.sell)}</td><td><span class="gap">${gap(r).toLocaleString('uk-UA', { maximumFractionDigits: 1 })} %</span><span class="line" style="width:${gap(r) / wide * 100}%"></span></td></tr>`).join('');
 
-let S = { mode: 'sell', cur: 'USD', side: 'give', val: '100' }, moveCoins = () => {};
+let S = { mode: 'sell', cur: 'USD', side: 'give', val: '100' };
 const text = () => `Віддаю: ${$('s1').textContent}\nКурс: ${$('s2').textContent}\nОтримую: ${$('s3').textContent}`;
 
 function draw() {
@@ -206,12 +310,11 @@ function draw() {
   const rate = `1 ${r.id} = ${money(sell ? r.buy : r.sell)} ₴`;
   $('msg').textContent = n ? rate : 'Впишіть число, більше за нуль, наприклад 250';
   document.querySelector('.go').disabled = !n;
-  const sums = n ? { [S.side]: money(n), [other]: money(res) } : { give: '–', get: '–' };
+  const sums = n ? { [S.side]: money(n), [other]: money(res) } : { give: '…', get: '…' };
   $('s1').textContent = sums.give + ' ' + (sell ? r.id : '₴'); $('s2').textContent = money(sell ? r.buy : r.sell) + ' ₴';
   $('s3').textContent = sums.get + ' ' + (sell ? '₴' : r.id);
   for (const x of RATES) $('r-' + x.id).classList.toggle('sel', x.id === S.cur);
-  $('flat').textContent = sell ? r.sym : UAH.sym;
-  moveCoins();
+  document.querySelector('.pair').style.setProperty('--n', Math.max(8, $('give').value.length, $('get').value.length)); /* довша сума, менші цифри */
 }
 const pick = id => { S.cur = id; draw(); };
 $('calc').addEventListener('input', e => {
@@ -233,116 +336,6 @@ const hot = window.claude?.hot;
 hot?.snapshot?.(() => S);
 const start = d => { if (d?.cur) S = { ...S, ...d }; draw(); };
 hot?.ready ? hot.ready(start) : start(hot?.data);
-
-/* ---------- 3D-монети. Якщо three.js чи WebGL недоступні, лишається намальована монета ---------- */
-coins().catch(e => console.warn('3D вимкнено:', e.message));
-async function coins() {
-  const T = await import('https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js');
-  await document.fonts.load('800 100px Unbounded', '$€£zł₴').catch(() => {});
-  const box = $('show'), cv = $('cv'), still = matchMedia('(prefers-reduced-motion:reduce)');
-  const gl = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
-  gl.setPixelRatio(Math.min(devicePixelRatio, 2));
-  gl.toneMapping = T.NeutralToneMapping;
-  gl.shadowMap.enabled = true;
-  const scene = new T.Scene(), cam = new T.PerspectiveCamera(28, 1, 1, 40);
-
-  /* Студія для відбиттів: рожеві стіни, темна підлога, білі софтбокси */
-  const studio = new T.Scene(), glow = (c, k) => new T.MeshBasicMaterial({ color: new T.Color(c).multiplyScalar(k), side: T.DoubleSide });
-  studio.add(new T.Mesh(new T.SphereGeometry(20, 32, 16), glow('#dcc6ce', .6)));
-  for (const [c, k, w, h, x, y, z] of [['#fff', 9, 9, 5, -6, 11, 8], ['#fff', 6, 2.5, 14, -14, 1, 5], ['#ffe9c9', 5, 2, 12, 13, 3, 7], ['#fff', 2.2, 7, 2, 2, -3, 16], ['#3a0616', 1, 26, 12, 0, -13, 4]]) {
-    const m = new T.Mesh(new T.PlaneGeometry(w, h), glow(c, k)); m.position.set(x, y, z); m.lookAt(0, 0, 0); studio.add(m);
-  }
-  const pm = new T.PMREMGenerator(gl); scene.environment = pm.fromScene(studio, .02).texture; pm.dispose();
-  const sun = new T.DirectionalLight('#fff', 1.6); sun.position.set(-3.5, 5, 8); sun.castShadow = true;
-  Object.assign(sun.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, far: 20 }); sun.shadow.mapSize.set(1024, 1024); sun.shadow.radius = 7; sun.shadow.normalBias = .03;
-  const wall = new T.Mesh(new T.PlaneGeometry(14, 14), new T.ShadowMaterial({ color: '#3a0616', opacity: .3 })); wall.position.z = -1.5; wall.receiveShadow = true;
-  scene.add(sun, wall);
-
-  /* Геометрія спільна для всіх монет: кант, рифлене ребро, дві сторони */
-  const half = [[.85, .045], [.868, .085], [.89, .1], [.955, .1], [.985, .085], [.992, .06]];
-  const rimG = new T.LatheGeometry([...half.map(([x, y]) => [x, -y]), ...half.toReversed()].map(p => new T.Vector2(...p)), 128).rotateX(Math.PI / 2);
-  const edgeG = new T.CylinderGeometry(1, 1, .125, 280, 1, true), ep = edgeG.attributes.position;
-  for (let i = 0; i < ep.count; i++) if (i % 281 % 2) { ep.setX(i, ep.getX(i) * .978); ep.setZ(i, ep.getZ(i) * .978); }
-  edgeG.computeVertexNormals(); edgeG.rotateX(Math.PI / 2);
-  const faceG = new T.CircleGeometry(.862, 96);
-
-  const N = 1024, paint = f => { const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'); g.translate(N / 2, N / 2); f(g); const t = new T.CanvasTexture(c); t.anisotropy = 8; return t; };
-  const disc = (g, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill(); };
-  const make = d => {
-    const map = paint(g => { g.fillStyle = d.rim; g.fillRect(-N, -N, 2 * N, 2 * N); disc(g, 345, d.mid); }); map.colorSpace = T.SRGBColorSpace;
-    const bump = paint(g => {
-      g.fillStyle = '#555'; g.fillRect(-N, -N, 2 * N, 2 * N);
-      g.strokeStyle = '#686868'; g.lineWidth = 5; g.stroke(new Path2D(rose(0, 0, 272, 12, .15, 5)));
-      g.strokeStyle = '#aaa'; g.lineWidth = 9; g.beginPath(); g.arc(0, 0, 345, 0, 7); g.stroke();
-      for (let i = 0; i < 96; i++) { g.save(); g.rotate(i / 96 * Math.PI * 2); g.translate(0, -486); disc(g, 8, '#aaa'); g.restore(); }
-      const s = (d.name + ' • ').repeat(Math.ceil(26 / (d.name.length + 3))).toUpperCase(); g.fillStyle = '#c4c4c4'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.font = `700 ${Math.min(62, 2300 / s.length)}px Unbounded,sans-serif`;
-      [...s].forEach((ch, i) => { g.save(); g.rotate(i / s.length * Math.PI * 2); g.fillText(ch, 0, -414); g.restore(); });
-      g.font = `800 ${d.sym.length > 1 ? 300 : 430}px Unbounded,sans-serif`;
-      g.textBaseline = 'alphabetic'; const m = g.measureText(d.sym), y = (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
-      g.lineJoin = 'round'; for (const [w, c] of [[22, '#777'], [14, '#999'], [7, '#bbb'], [1, '#ddd']]) { g.strokeStyle = g.fillStyle = c; g.lineWidth = w; g.strokeText(d.sym, 0, y); g.fillText(d.sym, 0, y); }
-    });
-    const metal = new T.MeshStandardMaterial({ color: d.rim, metalness: 1, roughness: .24 });
-    const face = new T.MeshStandardMaterial({ map, bumpMap: bump, bumpScale: 5, metalness: 1, roughness: .3 });
-    const coin = new T.Group(), front = new T.Mesh(faceG, face), back = new T.Mesh(faceG, face);
-    front.position.z = .05; back.position.z = -.05; back.rotation.y = Math.PI;
-    coin.add(new T.Mesh(rimG, metal), new T.Mesh(edgeG, metal), front, back);
-    coin.traverse(o => { o.castShadow = o.receiveShadow = true; });
-    coin.userData = { id: d.id, to: new T.Vector4(), at: new T.Vector4(0, 0, -1, .01), turn: 0, spin: -4, seed: scene.children.length };
-    scene.add(coin); return coin;
-  };
-  const all = [...RATES, UAH].map(make);
-
-  /* Місця: головна монета, пара до неї, решта позаду. x, y, z, масштаб */
-  const spots = [[-.32, .2, .5, 1.3], [.98, -1.12, 1.25, .78], [1.45, 1.3, -.5, .52], [-1.5, -1.42, .1, .5], [-1.62, 1.5, -.7, .4], [.35, 1.86, -.9, .36]];
-  moveCoins = () => {
-    const pair = S.mode === 'sell' ? [S.cur, 'UAH'] : ['UAH', S.cur];
-    const order = [...pair, ...RATES.map(r => r.id).filter(id => id !== S.cur)];
-    for (const c of all) {
-      const u = c.userData, slot = order.indexOf(u.id);
-      if (u.slot !== slot) { u.slot = slot; u.to.set(...spots[slot]); u.turn += Math.PI * 2; }
-    }
-    if (still.matches) frame(0);
-  };
-
-  const mouse = new T.Vector2(), look = new T.Vector2(); let time = 0, last = 0;
-  function frame(ms) {
-    const dt = Math.min((ms - last) / 1000, .05); last = ms; time += dt;
-    const k = still.matches ? 1 : 1 - Math.exp(-dt * 4.5);
-    look.lerp(mouse, k);
-    for (const c of all) {
-      const u = c.userData, w = still.matches ? 0 : 1;
-      u.at.lerp(u.to, k); u.spin += (u.turn - u.spin) * (still.matches ? 1 : k * .8);
-      c.position.set(u.at.x, u.at.y + Math.sin(time * .9 + u.seed) * .045 * w, u.at.z); c.scale.setScalar(u.at.w);
-      c.rotation.set(-.16 - look.y * .22 + Math.sin(time * .7 + u.seed * 2) * .07 * w, -.34 + u.spin + look.x * .34 + Math.sin(time * .55 + u.seed) * .13 * w, .1 - u.slot * .06);
-    }
-    gl.render(scene, cam);
-  }
-  const fit = () => {
-    const a = cv.getBoundingClientRect(), b = box.getBoundingClientRect(), w = a.width, h = a.height; gl.setSize(w, h, false);
-    cam.aspect = w / h; cam.position.z = 9.6 * Math.max(1, .98 * b.height / b.width);
-    /* Полотно ширше за блок, щоб тіні не обрізалися; камера лишається по центру блока */
-    cam.setViewOffset(w, h, a.left + w / 2 - b.left - b.width / 2, a.top + h / 2 - b.top - b.height / 2, w, h);
-    cam.fov = 2 * Math.atan(Math.tan(Math.PI * 14 / 180) * h / b.height) * 180 / Math.PI; cam.updateProjectionMatrix();
-    if (still.matches) frame(0);
-  };
-  const onSize = new ResizeObserver(fit); fit(); moveCoins(); onSize.observe(box);
-
-  const ray = new T.Raycaster(), hit = e => {
-    const b = cv.getBoundingClientRect();
-    ray.setFromCamera(new T.Vector2((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2), cam);
-    const id = ray.intersectObjects(all)[0]?.object.parent.userData.id;
-    return id && id !== 'UAH' ? id : null;
-  };
-  box.addEventListener('click', e => { const id = hit(e); if (id) pick(id); });
-  box.addEventListener('pointermove', e => { box.style.cursor = hit(e) ? 'pointer' : ''; });
-  $('top').addEventListener('pointermove', e => { if (e.pointerType === 'mouse') mouse.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); });
-
-  await gl.compileAsync(scene, cam);
-  frame(0); box.classList.add('on');
-  const run = on => gl.setAnimationLoop(on && !still.matches ? frame : null);
-  const onView = new IntersectionObserver(([e]) => run(e.isIntersecting)); onView.observe(box);
-}
 </script>
 </body>
 </html>
