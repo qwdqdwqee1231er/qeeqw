@@ -1,0 +1,39 @@
+{
+// Материалы и детали машин. Форму и размеры берёт src/structure.js из паспорта машины (src/cars.js), здесь прочность.
+"car": {
+  // sigma: предел текучести, МПа; young: жёсткость, ГПа; buckle: доля прочности на сжатие (лист теряет устойчивость);
+  // elong: удлинение до разрыва; hard: упрочнение; brittle: хрупкий, ломается без вмятин
+  "materials": [
+    ["name", "sigma", "young", "buckle", "elong", "hard", "brittle", "friction"],
+    ["steel",   260, 200, 0.16, 0.34, 2.2, 0, 0.5],
+    ["hss",     950, 200, 0.55, 0.16, 1.6, 0, 0.5],
+    ["frame",   420, 200, 0.62, 0.28, 2.4, 0, 0.5],
+    ["alu",     210,  70, 0.35, 0.14, 1.4, 0, 0.45],
+    ["cast",    900, 150, 1.0,  0.05, 0.2, 0, 0.5],
+    ["plastic",  38,   3, 0.45, 0.30, 0.4, 1, 0.35],
+    ["glass",    45,  70, 1.0,  0.02, 0.0, 1, 0.3],
+    ["carbon",  600, 120, 0.8,  0.02, 0.0, 1, 0.35],
+    ["rubber",  900,   0.05, 1.0, 0.9, 0.0, 0, 0.9],
+    ["foam",     12,   0.4, 0.5, 0.6, 0.6, 0, 0.7]
+  ],
+  // t: толщина, мм; mass: кг на машину 1380 кг; hold и tear: кН, при которых точка крепления тянется и рвётся
+  "parts": [
+    ["name", "material", "t", "mass", "hold", "tear"],
+    ["crashF", "frame", 1.8, 9, 60, 160], ["railF", "frame", 2.2, 34, 90, 260], ["railR", "frame", 1.8, 24, 80, 220], ["crashR", "frame", 1.5, 7, 60, 160],
+    ["sill", "hss", 1.6, 24, 160, 420], ["floor", "steel", 1.2, 48, 90, 260], ["firewall", "hss", 1.0, 26, 90, 260], ["bulkhead", "steel", 1.0, 14, 60, 200],
+    ["pillarA", "hss", 1.6, 12, 120, 320], ["pillarB", "hss", 1.8, 13, 140, 360], ["pillarC", "hss", 1.3, 12, 90, 280], ["roof", "steel", 0.9, 18, 45, 120], ["roofRail", "hss", 1.5, 7, 100, 300],
+    ["radSupport", "steel", 1.0, 5, 22, 60], ["towerF", "frame", 2.2, 10, 90, 260], ["towerR", "frame", 2.2, 10, 90, 260], ["subframeF", "frame", 3.0, 30, 90, 240], ["subframeR", "frame", 3.0, 28, 90, 240],
+    ["rearPanel", "steel", 1.0, 7, 40, 110], ["trunkFloor", "steel", 0.9, 9, 40, 120], ["crossF", "hss", 1.8, 0, 60, 160], ["crossR", "hss", 1.6, 0, 60, 160], ["dashBeam", "hss", 1.8, 5, 40, 110],
+    ["fender", "steel", 0.7, 4, 5, 13], ["quarter", "steel", 0.8, 9, 30, 85], ["hood", "steel", 0.7, 15, 9, 24], ["trunk", "steel", 0.7, 12, 8, 21], ["door", "steel", 0.8, 23, 34, 95], ["doorBeam", "hss", 2.0, 0, 20, 60],
+    ["bumperF", "plastic", 3.0, 5, 1.6, 3.6], ["bumperR", "plastic", 3.0, 5, 1.6, 3.6], ["beamF", "hss", 2.0, 7, 45, 120], ["beamR", "hss", 1.8, 6, 40, 110],
+    ["grille", "plastic", 2.5, 1.2, 0.8, 1.9], ["undertray", "plastic", 2.0, 2.6, 0.7, 1.8], ["liner", "plastic", 1.8, 0.9, 0.5, 1.3], ["sillCover", "plastic", 2.4, 1.6, 0.8, 2.0], ["spoiler", "carbon", 2.0, 2.2, 1.6, 3.8],
+    ["windshield", "glass", 5.0, 13, 5, 15], ["glassR", "glass", 3.6, 8, 4, 11], ["glassD", "glass", 3.4, 4, 2.2, 6], ["glassQ", "glass", 3.4, 3, 2.2, 6], ["lampF", "plastic", 3.0, 2.6, 1.4, 3.4], ["lampR", "plastic", 2.6, 1.6, 1.4, 3.4], ["mirror", "plastic", 2.6, 1.3, 1.0, 2.6],
+    ["engine", "cast", 9, 100, 14, 60], ["head", "alu", 7, 24, 40, 120], ["oilPan", "alu", 3, 6, 12, 32], ["gearbox", "cast", 7, 62, 14, 60], ["manifold", "cast", 4, 8, 8, 22],
+    ["radiator", "alu", 1.6, 8, 3.2, 8], ["fan", "plastic", 2.5, 2.4, 1.0, 2.6], ["coolantTank", "plastic", 2.5, 2.6, 0.7, 1.8], ["battery", "plastic", 5, 16, 3, 8], ["washer", "plastic", 2, 2.6, 0.6, 1.6],
+    ["exhaust", "steel", 1.6, 11, 3.0, 7.5], ["catalyst", "steel", 1.8, 6, 2.4, 7], ["muffler", "steel", 1.5, 11, 2.2, 6], ["driveshaft", "steel", 2.4, 11, 18, 48], ["diff", "cast", 8, 32, 16, 60], ["tank", "steel", 1.2, 34, 8, 26],
+    ["seat", "steel", 1.6, 24, 12, 34], ["bench", "foam", 40, 14, 3, 9], ["dash", "plastic", 4.0, 13, 3.2, 9], ["wheelS", "alu", 6, 2.8, 3, 9], ["column", "steel", 2.4, 5, 7, 20], ["console", "plastic", 3.5, 5, 1.8, 5], ["shelf", "plastic", 3, 3, 1.0, 2.6],
+    ["hub", "cast", 10, 25, 60, 200], ["disc", "cast", 9, 8, 30, 90], ["caliper", "cast", 9, 4, 14, 38], ["rim", "alu", 9, 9, 30, 80], ["tyre", "rubber", 9, 10, 9, 30],
+    ["armLow", "frame", 5, 0, 30, 85], ["armUp", "frame", 4, 0, 22, 62], ["tie", "frame", 5, 0, 16, 50], ["shock", "frame", 5, 0, 0, 90], ["shaft", "frame", 4, 0, 8, 24], ["brakeHose", "rubber", 2, 0, 0.3, 1.2], ["coolantHose", "rubber", 3, 0, 0.4, 1.6]
+  ]
+}
+}

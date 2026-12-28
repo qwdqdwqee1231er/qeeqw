@@ -5,18 +5,19 @@ import { CARS, TRAFFIC } from './cars.js';
 import { City, makeNear, ground, GR, SURF, A, WET, GRASS, nodes, edges, adj, signal, edgeY, astar, edgeBetween, line, cellOf, N } from './city.js';
 import { LEVELS } from './levels.js';
 
-import { Soft } from './soft.js';
+import { Soft, MN, MP } from './soft.js';
 export const HZ = 60, DT = 1 / HZ, LOOP = 45 * HZ, SNAP = 15, SNAPS = 184, RING = 4096;
 export const W = { tick: 0, rng: 1, done: 2, par: 3, parM: 4, sunk: 5, debris: 6, test: 7, size: 10 };
-export const C = { p: 0, q: 3, v: 7, w: 10, comp: 13, om: 17, ang: 21, steer: 25, gear: 26, rpm: 27, shift: 28, thr: 29, brk: 30, hb: 31, slip: 32, eng: 36, susp: 37, parts: 41, crush: 42, peak: 47, hitT: 48, hitV: 49, surf: 50, load: 54, vmax: 58, air: 59, size: 64 };
+export const C = { p: 0, q: 3, v: 7, w: 10, comp: 13, om: 17, ang: 21, steer: 25, gear: 26, rpm: 27, shift: 28, thr: 29, brk: 30, hb: 31, slip: 32, eng: 36, susp: 37, parts: 41, crush: 42, peak: 47, hitT: 48, hitV: 49, surf: 50, load: 54, vmax: 58, air: 59, cool: 60, temp: 61, gbx: 62, tp: 63, brk2: 67, lost: 69, oil: 70, still: 71, doors: 72, glass: 73, size: 76 };
 export const T = { on: 0, type: 1, e: 2, dir: 3, s: 4, d: 5, dT: 6, v: 7, ri: 8, rn: 9, conn: 10, x: 11, y: 12, z: 13, yaw: 14, vx: 15, vz: 16, wy: 17, stuck: 18, crush: 19, key: 23, hue: 24, blink: 25, brake: 26, ang: 27, size: 28 };
 export const B = { type: 0, x: 1, y: 2, z: 3, vx: 4, vy: 5, vz: 6, yaw: 7, pitch: 8, roll: 9, wy: 10, wp: 11, wr: 12, sleep: 13, size: 14 };
 export const M = { val: 0, on: 1, timer: 2, last: 3, info: 4, inside: 5, size: 6 };
-export const NT = 72, NP = 8, NB = 32, NM = 12, ROUTE = 40, CH = 24, MAXGHOST = 4, NKEY = 20, ND = 128 * 3;
+export const NT = 72, NP = 8, NB = 32, NM = 12, ROUTE = 40, CH = 24, MAXGHOST = 4, NKEY = 20, ND = MN * 3;
 export const OC = W.size, OT = OC + C.size, OB = OT + (NT + NP) * T.size, OM = OB + NB * B.size, SIZE = OM + NM * M.size;
 const BLK = NT * ROUTE, SISIZE = BLK + edges.length;
 export const FREE_START = [line(8) - 5.25, line(6) + 40, 0], TEST = { x: 750, z: -750 };
 const G0 = 9.81, CLIMB = 0.28, PARTS = ['bumperF', 'bumperR', 'hood', 'trunk', 'doorL', 'doorR', 'mirrorL', 'mirrorR'], BODY = { 1: [0.18, 0.35, 4], 2: [0.32, 0.45, 25], 3: [0.42, 0.42, 14] };
+const WHEEL = ['FL', 'FR', 'RL', 'RR'], GLASS = ['windshield', 'glassR', 'glassDL', 'glassDR', 'glassQL', 'glassQR'];
 const bodyDim = t => BODY[t] || (t >= 18 ? [0.33, 0.12, 20] : [0.4, 0.08, 14]);
 
 // ---------- пересечение двух прямоугольников на плоскости. Нормаль смотрит от b к a
@@ -42,12 +43,12 @@ export function sat(a, b) {
 const obb = () => ({ x: 0, z: 0, c: 1, s: 0, hx: 1, hz: 1 });
 
 export class World {
-  constructor() {
+  constructor(mirror) { // mirror: копия мира в основном потоке, считает другой поток
     this.city = new City(); this.S = new Float64Array(SIZE); this.SI = new Int16Array(SISIZE); this.init = new Float64Array(SIZE); this.initI = new Int16Array(SISIZE);
-    this.snaps = Array.from({ length: SNAPS }, () => new Float64Array(SIZE)); this.snapsI = Array.from({ length: SNAPS }, () => new Int16Array(SISIZE));
+    this.snaps = Array.from({ length: mirror ? 0 : SNAPS }, () => new Float64Array(SIZE)); this.snapsI = Array.from({ length: mirror ? 0 : SNAPS }, () => new Int16Array(SISIZE));
     this.log = new Uint8Array(RING * 4);
     this.pool = Array.from({ length: MAXGHOST + 1 }, () => ({ d: new Float32Array((LOOP + 1) * CH), n: 0, key: new Float32Array(NKEY * ND), kt: new Int32Array(NKEY), nk: 0, car: 0 }));
-    this.soft = new Soft(); this.fr = {}; this.disp = new Float32Array(ND); this.initB = this.soft.state.slice(); this.snapsB = this.snaps.map(() => new Uint8Array(this.initB.length)); this.bk = new Int32Array(24);
+    this.soft = new Soft(); this.fr = {}; this.disp = new Float32Array(ND); this.wear = this.soft.wear; this.pb = this.soft.pb; this.initB = this.soft.state.slice(); this.snapsB = this.snaps.map(() => new Uint8Array(this.initB.length)); this.bk = new Int32Array(24);
     this.ghosts = []; this.cur = this.pool.pop(); this.near = makeNear(); this.nearB = makeNear(); this.near.dyn = []; this.ev = []; this.mute = false; this.head = 0;
     this.a = obb(); this.b = obb(); this.in = { steer: 0, thr: 0, brk: 0, hb: false, assist: true };
     this.blkTmp = new Uint8Array(edges.length); this.routeTmp = new Int16Array(ROUTE); this.tc = new Float64Array((NT + NP) * 2); this.pv = new Float64Array(3);
@@ -56,12 +57,12 @@ export class World {
   get speed() { const S = this.S, v = OC + C.v; return Math.hypot(S[v], S[v + 1], S[v + 2]); }
   fwd() { const S = this.S, q = OC + C.q, x = S[q], y = S[q + 1], z = S[q + 2], w = S[q + 3]; return [2 * (x * z + w * y), 2 * (y * z - w * x), 1 - 2 * (x * x + y * y)]; }
 
-  start({ mode, level = 0, car = 0, seed = 7, wet = 0 }) {
-    this.mode = mode; this.level = mode === 'level' ? LEVELS.find(l => l.id === level) : null; this.car = car; this.spec = CARS[car]; this.wet = this.level ? this.level.wet : wet; this.seed = seed;
+  start({ mode, level = 0, car = 0, seed = 7, wet = 0, phys = 2 }) {
+    this.mode = mode; this.phys = phys; this.level = mode === 'level' ? LEVELS.find(l => l.id === level) : null; this.car = car; this.spec = CARS[car]; this.wet = this.level ? this.level.wet : wet; this.seed = seed;
     this.city.setArena(this.level ? this.level.id : 0);
     while (this.ghosts.length) this.pool.push(this.ghosts.pop());
     const s = this.spec, wb = s.wf - s.wr;
-    this.soft.load(s); this.c0 = [0, 1, 2, 3].map(i => s.mass * G0 * (i < 2 ? -s.wr : s.wf) / wb / 2 / s.k); this.N0 = this.c0.map(c => c * s.k);
+    this.soft.load(s, phys); this.c0 = [0, 1, 2, 3].map(i => s.mass * G0 * (i < 2 ? -s.wr : s.wf) / wb / 2 / s.k); this.N0 = this.c0.map(c => c * s.k);
     this.mech = this.level ? this.level.mech.map(m => { const [ox, oz] = this.level.origin; const o = { ...m, x: ox + (m.x ?? (m.x0 + m.x1) / 2), z: oz + m.z }; o.box = m.t === 'gate' ? { x: o.x, z: o.z, hx: m.w / 2, hz: m.d / 2, c: 1, s: 0, y0: -1, y1: m.h, r: Math.hypot(m.w, m.d) / 2, gate: 1 } : null; o.y = this.level.plateY?.[m.id] ?? 0; return o; }) : [];
     this.near.dyn = this.mech.filter(m => m.t === 'lift' || m.t === 'bridge').map(m => m.deck = { x: m.x, z: m.z, hx: (m.w || 0) / 2, hz: (m.d || m.w) / 2, y: 0.15, on: 1 });
     this.nearB.dyn = this.near.dyn;
@@ -72,14 +73,14 @@ export class World {
   }
   place(x, z, yaw, v = 0) {
     const S = this.S, o = OC; S.fill(0, o, o + C.size); this.city.gather(x, z, 6, this.near); ground(x, z, 3, this.near);
-    S[o] = x; S[o + 1] = GR.y + this.spec.cg; S[o + 2] = z; S[o + C.q + 1] = Math.sin(yaw / 2); S[o + C.q + 3] = Math.cos(yaw / 2); S[o + C.gear] = 1; S[o + C.rpm] = this.spec.idle; S[o + C.hitT] = -999;
+    S[o] = x; S[o + 1] = GR.y + this.spec.cg; S[o + 2] = z; S[o + C.q + 1] = Math.sin(yaw / 2); S[o + C.q + 3] = Math.cos(yaw / 2); S[o + C.gear] = 1; S[o + C.rpm] = this.spec.idle; S[o + C.hitT] = -999; S[o + C.cool] = 1; S[o + C.temp] = 88; S.fill(1, o + C.tp, o + C.tp + 4); S[o + C.brk2] = S[o + C.brk2 + 1] = 1; S[o + C.oil] = 1;
     for (let i = 0; i < 4; i++) { S[o + C.comp + i] = this.c0[i]; S[o + C.load + i] = this.N0[i]; S[o + C.om + i] = v / this.spec.R; }
     S[o + C.v] = Math.sin(yaw) * v; S[o + C.v + 2] = Math.cos(yaw) * v;
     if (v) { let g = 1; while (g < 6 && v / this.spec.R * this.spec.gears[g - 1] * this.spec.final * 9.549 > this.spec.redline * 0.8) g++; S[o + C.gear] = g; }
     this.soft.place(x, S[o + 1], z, yaw, v); this.assess();
   }
   reset() { // новая попытка: то же начальное состояние, копии остаются
-    this.S.set(this.init); this.SI.set(this.initI); this.head = 0; this.soft.state.set(this.initB); this.assess(); this.cur.n = 0; this.cur.nk = 0; this.cur.car = this.car; this.ev.length = 0; this.syncMech(); this.record(); this.snap();
+    this.S.set(this.init); this.SI.set(this.initI); this.head = 0; this.soft.state.set(this.initB); this.assess(); this.cur.n = 0; this.cur.nk = 0; this.cur.car = this.car; this.cur.phys = this.phys; this.ev.length = 0; this.syncMech(); this.record(); this.snap();
   }
   commit() { // текущая попытка становится копией
     if (this.ghosts.length >= (this.level?.copies ?? 0)) return false;
@@ -95,11 +96,11 @@ export class World {
     for (let i = 0; i < 4; i++) d[k + 18 + i] = S[o + C.crush + i]; d[k + 22] = S[o + C.eng]; d[k + 23] = Math.max(S[o + C.slip], S[o + C.slip + 1], S[o + C.slip + 2], S[o + C.slip + 3]); this.cur.n = t; if (!this.mute) this.recordShape(t);
   }
   recordShape(t) { // форма кузова для копии: новый кадр, когда хоть один узел ушёл на 3 см
-    const c = this.cur, D = this.disp, n = this.soft.n * 3, g = this.soft.grp; while (c.nk && c.kt[c.nk - 1] >= t) c.nk--;
-    const a = (c.nk - 1) * ND; let far = 0; for (let i = 0; i < n; i++) if (g[(i / 3) | 0][0] !== 'w') far = Math.max(far, Math.abs(D[i] - (c.nk ? c.key[a + i] : 0))); if (far < 0.03) return;
+    const c = this.cur, D = this.disp, n = this.soft.n * 3, g = this.soft.nw; while (c.nk && c.kt[c.nk - 1] >= t) c.nk--;
+    const a = (c.nk - 1) * ND; let far = 0; for (let i = 0; i < n; i++) if (!g[(i / 3) | 0]) far = Math.max(far, Math.abs(D[i] - (c.nk ? c.key[a + i] : 0))); if (far < 0.03) return;
     const k = Math.min(c.nk, NKEY - 1); c.key.set(D, k * ND); c.kt[k] = t; c.nk = k + 1;
   }
-  snap() { const k = (this.tick / SNAP) % SNAPS; this.snapsB[k].set(this.soft.state); this.snaps[k].set(this.S); this.snapsI[k].set(this.SI); }
+  snap() { if (!this.snaps.length) return; const k = (this.tick / SNAP) % SNAPS; this.snapsB[k].set(this.soft.state); this.snaps[k].set(this.S); this.snapsI[k].set(this.SI); }
   get tail() { return Math.max(0, this.head - LOOP); }
   // ---------- время
   step(inp) {
@@ -109,7 +110,7 @@ export class World {
   }
   seek(t) { // точное восстановление мира на момент t
     t = clamp(Math.round(t), this.tail, this.head); const b = Math.floor(t / SNAP) * SNAP, k = (b / SNAP) % SNAPS;
-    this.S.set(this.snaps[k]); this.SI.set(this.snapsI[k]); this.soft.state.set(this.snapsB[k]); this.pull(); this.syncMech(); this.mute = true;
+    this.S.set(this.snaps[k]); this.SI.set(this.snapsI[k]); this.soft.state.set(this.snapsB[k]); this.assess(); this.syncMech(); this.mute = true;
     while (this.S[0] < t) this.advance();
     this.assess(); this.mute = false; this.ev.length = 0; return this.tick;
   }
@@ -142,25 +143,26 @@ export class World {
     const vm = Math.max(4, Math.abs(lonV)), lim = Math.min(sp.steer, (sp.wf - sp.wr) * 11 / (vm * vm) + 0.12);
     const beta = lonV > 5 ? Math.atan2(latV + wy * sp.wf, lonV) : 0, tgt = clamp(I.steer * lim + (I.assist ? beta * 0.72 : beta * 0.25), -sp.steer, sp.steer);
     S[o + C.steer] += clamp(tgt - S[o + C.steer], -4.2 * dt, 4.2 * dt); const steer = S[o + C.steer];
-    // двигатель и автомат
+    // двигатель и автомат: побитая коробка теряет старшие передачи, при полном отказе тяги нет
+    const gx = S[o + C.gbx], top = gx < 0.25 ? 6 : gx < 0.5 ? 3 : 2, box = gx >= 0.85 ? 0 : 1 - gx * 0.45, cut = s.cut;
     const dF = sp.drive[0], dR = sp.drive[1], omD = (dF * (S[o + C.om] + S[o + C.om + 1]) + dR * (S[o + C.om + 2] + S[o + C.om + 3])) / 2;
     const ratio = (gear < 0 ? -sp.rev : sp.gears[gear - 1]) * sp.final, rw = Math.abs(omD * ratio) * 9.549, slipLaunch = sp.idle + thr * sp.redline * 0.42;
     const rpmT = clamp(Math.max(rw, gear === 1 || gear < 0 ? slipLaunch : sp.idle), dead ? 0 : sp.idle, sp.redline * 1.04); S[o + C.rpm] += (rpmT - S[o + C.rpm]) * Math.min(1, dt * 22);
     if (S[o + C.shift] > 0) S[o + C.shift] -= dt;
     else if (gear > 0) {
       const g = lonV / sp.R * sp.gears[gear - 1] * sp.final * 9.549, up = sp.redline * lerp(0.5, 0.94, thr);
-      if (gear < 6 && g > up) { gear++; S[o + C.shift] = 0.16; this.emit('shift', 0, 0, 0, 1); }
+      if (gear < top && g > up) { gear++; S[o + C.shift] = 0.16; this.emit('shift', 0, 0, 0, 1); }
       else if (gear > 1 && lonV / sp.R * sp.gears[gear - 2] * sp.final * 9.549 < sp.redline * lerp(0.34, 0.68, thr)) { gear--; S[o + C.shift] = 0.1; }
     }
-    S[o + C.gear] = gear;
-    const u = S[o + C.rpm] / sp.redline, curve = u > 1 ? 0 : clamp(1.02 - 1.5 * (u - 0.62) * (u - 0.62), 0.3, 1), health = dead ? 0 : 1 - 0.7 * S[o + C.eng];
+    if (gear > top) gear = top; S[o + C.gear] = gear;
+    const u = S[o + C.rpm] / sp.redline, hot = clamp((S[o + C.temp] - 112) / 30, 0, 0.75), curve = u > 1 ? 0 : clamp(1.02 - 1.5 * (u - 0.62) * (u - 0.62), 0.3, 1), health = dead ? 0 : (1 - 0.7 * S[o + C.eng]) * (1 - hot);
     let Te = sp.torque * curve * thr * health; if (thr < 0.05 && rw > sp.idle * 1.3) Te = -sp.torque * 0.16 * u; if (S[o + C.shift] > 0) Te *= 0.1;
-    const esc = I.assist && !I.hb && lonV > 5 ? clamp((Math.abs(Math.atan2(latV, lonV)) - 0.18) / 0.22, 0, 1) : 0, Tw = Te * ratio * 0.9 * (1 - 0.9 * esc); // стабилизация: при сносе кормы меньше тяги и подтормаживание внешнего переднего колеса
+    const esc = I.assist && !I.hb && lonV > 5 ? clamp((Math.abs(Math.atan2(latV, lonV)) - 0.18) / 0.22, 0, 1) : 0, Tw = Te * ratio * 0.9 * box * (1 - 0.9 * esc); // стабилизация: при сносе кормы меньше тяги и подтормаживание внешнего переднего колеса
     for (let i = 0; i < 4; i++) {
-      const w = i * 24, front = i < 2, share = (front ? dF : dR) / 2, lost = S[o + C.parts] & (256 << i), su = SURF[S[o + C.surf + i]], loose = S[o + C.surf + i] === GRASS || S[o + C.surf + i] === 2;
+      const w = i * 24, front = i < 2, tp = S[o + C.tp + i], line = S[o + C.brk2 + (i === 0 || i === 3 ? 0 : 1)], share = (front ? dF : dR) / 2, lost = S[o + C.parts] & (256 << i), su = SURF[S[o + C.surf + i]], loose = S[o + C.surf + i] === GRASS || S[o + C.surf + i] === 2;
       let mu = su.mu; if (S[o + C.surf + i] === GRASS) mu = lerp(mu, 0.42, this.wet); else if (S[o + C.surf + i] === A || S[o + C.surf + i] === 4) mu = lerp(mu, SURF[WET].mu, this.wet);
-      wh[w + 3] = lost ? 0 : Tw * share; wh[w + 4] = lost ? 0 : brk * sp.brake * (front ? 0.31 : 0.19) + (!front && I.hb ? 3400 : 0); if (front && !lost && (i ? wy > 0 : wy < 0)) wh[w + 4] += esc * 1600; if (thr < 0.02 && brk < 0.02 && Math.abs(lonV) < 0.6) wh[w + 4] = 900;
-      wh[w + 5] = mu * (loose ? 1 + (sp.id === 'rubezh' ? 0.22 : 0) : sp.grip * (front ? 1 : 1.06)); wh[w + 6] = loose ? 0.22 : 0.1; wh[w + 7] = loose ? 0.24 : 0.15; wh[w + 8] = su.roll; wh[w + 9] = 1.3 + ratio * ratio * 0.1 * share; wh[w + 15] = loose ? 1 : 0; wh[w + 21] = lost ? 0 : 1;
+      wh[w] = sp.R * (0.9 + 0.1 * tp); wh[w + 1] = 2.4e5 * (0.45 + 0.55 * tp); wh[w + 3] = lost || cut[i] ? 0 : Tw * share; wh[w + 4] = lost ? 0 : brk * sp.brake * line * (front ? 0.31 : 0.19) + (!front && I.hb ? 3400 : 0); if (front && !lost && (i ? wy > 0 : wy < 0)) wh[w + 4] += esc * 1600; if (thr < 0.02 && brk < 0.02 && Math.abs(lonV) < 0.6) wh[w + 4] = 900;
+      wh[w + 5] = mu * (0.5 + 0.5 * tp) * (loose ? 1 + (sp.id === 'rubezh' ? 0.22 : 0) : sp.grip * (front ? 1 : 1.06)); wh[w + 6] = loose ? 0.22 : 0.1; wh[w + 7] = loose ? 0.24 : 0.15; wh[w + 8] = su.roll + (1 - tp) * 0.035; wh[w + 9] = 1.3 + ratio * ratio * 0.1 * share; wh[w + 15] = loose ? 1 : 0;
       if (S[o + C.surf + i] === A && this.wet > 0.4) S[o + C.surf + i] = WET;
     }
     const om = s.om; if (dR) { const e = (om[2] - om[3]) * 0.06; om[2] -= e; om[3] += e; } if (dF) { const e = (om[0] - om[1]) * 0.04; om[0] -= e; om[1] += e; }
@@ -178,15 +180,16 @@ export class World {
       const b = this.b, e = k * 10; b.x = S[t + T.x]; b.z = S[t + T.z]; b.hx = tp.hw; b.hz = tp.hl; put(b, S[t + T.y] + 0.12, S[t + T.y] + tp.body.H, 0); BX[k * 12 + 9] = 1; BX[k * 12 + 10] = 1 / tp.mass; BX[k * 12 + 11] = 3 / tp.mass / (tp.hl * tp.hl + tp.hw * tp.hw);
       q[e + 2] = S[t + T.yaw]; if (S[t] === 1) { q[e + 3] = Math.sin(q[e + 2]) * S[t + T.v]; q[e + 4] = Math.cos(q[e + 2]) * S[t + T.v]; } else { q[e + 3] = S[t + T.vx]; q[e + 4] = S[t + T.vz]; q[e + 5] = S[t + T.wy]; } for (let c = 0; c < 4; c++) q[e + 6 + c] = S[t + T.crush + c]; this.bk[k++] = t;
     }
-    s.cfg[2] = k;
-    for (let i = 0; i < s.n; i++) { const x = p[i * 3], z = p[i * 3 + 2]; ground(x, z, p[i * 3 + 1] + 0.35, near); const g = i * 4; s.G[g] = GR.nx; s.G[g + 1] = GR.ny; s.G[g + 2] = GR.nz; s.G[g + 3] = GR.nx * x + GR.ny * GR.y + GR.nz * z; }
+    s.cfg[3] = k; if (this.rest(k - k0)) { this.drive(dt); return; }
+    const roofY = S[o + 1] + 0.1; // на ровном месте верх машины до земли не достаёт
+    for (let i = 0; i < s.n; i++) { const x = p[i * 3], z = p[i * 3 + 2]; if (p[i * 3 + 1] > roofY && S[o + 4] * S[o + 4] < 2 && this.fr.Y?.[1] > 0.95 && Math.abs(x - S[o]) < 3 && Math.abs(z - S[o + 2]) < 3) { s.G[i * 4] = s.G[i * 4 + 2] = 0; s.G[i * 4 + 1] = 1; s.G[i * 4 + 3] = -1e3; continue; } ground(x, z, p[i * 3 + 1] + 0.35, near); const g = i * 4; s.G[g] = GR.nx; s.G[g + 1] = GR.ny; s.G[g + 2] = GR.nz; s.G[g + 3] = GR.nx * x + GR.ny * GR.y + GR.nz * z; }
     for (let i = 0; i < 4; i++) { const u = s.wn[i * 4] * 3, v = s.wn[i * 4 + 1] * 3, x = (p[u] + p[v]) / 2, z = (p[u + 2] + p[v + 2]) / 2, w = i * 24 + 11; ground(x, z, (p[u + 1] + p[v + 1]) / 2 - this.spec.R + CLIMB + 0.08, near); s.wh[w] = GR.nx; s.wh[w + 1] = GR.ny; s.wh[w + 2] = GR.nz; s.wh[w + 3] = GR.nx * x + GR.ny * GR.y + GR.nz * z; S[o + C.surf + i] = GR.s; }
     this.drive(dt); s.step();
     for (let i = k0; i < k; i++) { // толчок и вмятина возвращаются машине потока
       const t = this.bk[i], e = i * 10, vx = S[t] === 1 ? Math.sin(S[t + T.yaw]) * S[t + T.v] : S[t + T.vx], vz = S[t] === 1 ? Math.cos(S[t + T.yaw]) * S[t + T.v] : S[t + T.vz]; if (Math.abs(q[e + 3] - vx) + Math.abs(q[e + 4] - vz) < 0.02) continue;
       this.crash(t); S[t + T.vx] = q[e + 3]; S[t + T.vz] = q[e + 4]; S[t + T.wy] = q[e + 5]; for (let c = 0; c < 4; c++) S[t + T.crush + c] = q[e + 6 + c];
     }
-    this.pull(); const u = s.out, J = u[0];
+    this.fluids(dt); this.pull(); const u = s.out, J = u[0];
     if (J > 0 && u[1] > 1.2) { this.emit('hit', u[2] / J, u[3] / J, u[4] / J, u[1], J / 1000); if (S[0] - S[o + C.hitT] > 120 || u[1] > S[o + C.hitV]) S[o + C.hitV] = u[1]; S[o + C.hitT] = S[0]; } else if (u[5] > 4) this.emit('spark', u[12], u[13] + 0.03, u[14], u[5], 0.4);
     let on = 0; for (let i = 0; i < 4; i++) { const w = i * 24; S[o + C.load + i] = s.wh[w + 16]; S[o + C.slip + i] = s.wh[w + 17]; if (s.wh[w + 16] > 0) on++; } S[o + C.air] = on ? 0 : S[o + C.air] + dt;
   }
@@ -195,14 +198,35 @@ export class World {
     const tr = X[0] + Y[1] + Z[2]; let x, y, z, w; if (tr > 0) { const r = Math.sqrt(tr + 1) * 2; w = r / 4; x = (Y[2] - Z[1]) / r; y = (Z[0] - X[2]) / r; z = (X[1] - Y[0]) / r; } else if (X[0] > Y[1] && X[0] > Z[2]) { const r = Math.sqrt(1 + X[0] - Y[1] - Z[2]) * 2; w = (Y[2] - Z[1]) / r; x = r / 4; y = (Y[0] + X[1]) / r; z = (Z[0] + X[2]) / r; } else if (Y[1] > Z[2]) { const r = Math.sqrt(1 + Y[1] - X[0] - Z[2]) * 2; w = (Z[0] - X[2]) / r; x = (Y[0] + X[1]) / r; y = r / 4; z = (Z[1] + Y[2]) / r; } else { const r = Math.sqrt(1 + Z[2] - X[0] - Y[1]) * 2; w = (X[1] - Y[0]) / r; x = (Z[0] + X[2]) / r; y = (Z[1] + Y[2]) / r; z = r / 4; }
     S[o + 3] = x; S[o + 4] = y; S[o + 5] = z; S[o + 6] = w; for (let i = 0; i < 4; i++) { S[o + C.om + i] = this.soft.om[i]; S[o + C.ang + i] = this.soft.ang[i]; }
   }
-  assess() { // смещение узлов относительно салона и что из этого следует: вмятины, мотор, подвеска, оторванные детали
-    this.pull(); const S = this.S, o = OC, s = this.soft, D = this.disp, R = s.rest, p = s.p, { X, Y, Z } = this.fr, id = s.id, sp = this.spec;
+  rest(cars) { // стоящая машина, на которую ничто не действует, не считается
+    const S = this.S, o = OC, s = this.soft, I = this.in, still = s.out[6] < 0.05 && I.thr < 0.02 && I.steer === 0 && !cars && !this.mech.some(m => (m.t === 'lift' || m.t === 'bridge') && S[OM + this.mech.indexOf(m) * M.size + M.val] % 1); S[o + C.still] = still ? S[o + C.still] + 1 : 0; if (S[o + C.still] < 60) return false;
+    if (S[o + C.still] === 60) { s.v.fill(0); s.om.fill(0); this.pull(); } return true;
+  }
+  assess() { // смещение узлов относительно салона и что из этого следует: вмятины, механика, оторванные детали
+    this.pull(); const S = this.S, o = OC, s = this.soft, D = this.disp, R = s.rest, p = s.p, { X, Y, Z } = this.fr, mon = s.ch.mon, sp = this.spec; s.e.stats();
     for (let i = 0; i < s.n * 3; i += 3) { const x = p[i] - S[o], y = p[i + 1] - S[o + 1], z = p[i + 2] - S[o + 2]; D[i] = x * X[0] + y * X[1] + z * X[2] - R[i]; D[i + 1] = x * Y[0] + y * Y[1] + z * Y[2] - R[i + 1]; D[i + 2] = x * Z[0] + y * Z[1] + z * Z[2] - R[i + 2]; }
-    const d = (n, k) => D[id[n] * 3 + k], most = (a, k, g) => Math.max(0, ...a.map(n => g * d(n, k))) , cr = o + C.crush, set = (k, v) => { v = v < 0.02 ? 0 : v; if (v > S[cr + k]) S[cr + k] = v; }, bf = s.gone('bumperF') ? [] : ['bumperF01', 'bumperF02', 'bumperF03'], br = s.gone('bumperR') ? [] : ['bumperR01', 'bumperR02', 'bumperR03'];
-    set(0, most(['Aml', 'Amr', 'Aul', 'Aur', ...bf], 2, -1)); set(1, most(['Rml', 'Rmr', 'Rul', 'Rur', ...br], 2, 1)); set(2, most(['Wul', 'Bul', 'Wdl', 'Bdl', ...(s.gone('doorL') ? [] : ['doorL01', 'doorL11'])], 0, -1)); set(3, most(['Wur', 'Bur', 'Wdr', 'Bdr', ...(s.gone('doorR') ? [] : ['doorR01', 'doorR11'])], 0, 1));
-    const rad = -(d('Aml', 2) + d('Amr', 2)) / 2, blk = Math.hypot(d('E0', 0), d('E0', 1), d('E0', 2)), en = clamp(Math.max((rad - 0.06) / 0.8, (blk - 0.05) / 0.6), 0, 1); if (en > S[o + C.eng]) S[o + C.eng] = en;
-    for (let i = 0; i < 4; i++) { const a = s.wn[i * 4] * 3, b = s.wn[i * 4 + 1] * 3, h = Math.hypot(D[a] + D[b], D[a + 2] + D[b + 2]) / 2, v = clamp((h - 0.05) / 0.3, 0, 1); S[o + C.comp + i] = (D[a + 1] + D[b + 1]) / 2 + this.c0[i]; if (v > S[o + C.susp + i]) S[o + C.susp + i] = v; if (h > 0.5 || Math.abs(S[o + C.comp + i]) > 0.6) this.off(8 + i, a); }
-    for (let i = 0; i < 8; i++) if (s.gone(PARTS[i])) this.off(i, id[PARTS[i] + (i < 6 ? '00' : '')] * 3);
+    const avg = (a, k, g) => { let q = 0, n = 0; for (const i of a) { const d = D[i * 3 + k]; if (Math.abs(d) < 2.6) { q += d * g; n++; } } return n ? q / n : 0; }, most = (a, k, g) => { let q = 0; for (const i of a) { const d = D[i * 3 + k] * g; if (d > q && d < 2.6) q = d; } return q; }, cr = o + C.crush, set = (k, v) => { v = v < 0.02 ? 0 : v; if (v > S[cr + k]) S[cr + k] = v; };
+    set(0, Math.max(avg(mon.fl, 2, -1), avg(mon.fr, 2, -1))); set(1, Math.max(avg(mon.rl, 2, 1), avg(mon.rr, 2, 1))); set(2, most(mon.l, 0, -1)); set(3, most(mon.r, 0, 1)); const mid = a => { const q = a.map(i => -D[i * 3 + 2]).sort((x, y) => x - y); return q[q.length >> 1]; }; this.crushNow = [mid(mon.fl), mid(mon.fr)];
+    for (let i = 0; i < 4; i++) { const a = s.wn[i * 4] * 3, b = s.wn[i * 4 + 1] * 3, h = Math.hypot(D[a] + D[b], D[a + 2] + D[b + 2]) / 2, v = clamp((h - 0.05) / 0.3, 0, 1); S[o + C.comp + i] = (D[a + 1] + D[b + 1]) / 2 + this.c0[i]; if (v > S[o + C.susp + i]) S[o + C.susp + i] = v; if (h > 0.62 || Math.abs(S[o + C.comp + i]) > 0.6 || this.loose(i)) { if (!s.off[i]) { s.e.lose(i); this.off(8 + i, a); } } }
+    for (let i = 0; i < 8; i++) if (s.gone(PARTS[i])) this.off(i, s.ch.byName[PARTS[i]].n[0] * 3);
+    this.wreckage();
+  }
+  loose(i) { const s = this.soft, id = WHEEL[i], gone = n => { const k = s.part(n + id); return s.pm[k] === 0 && s.pb[k] >= 1; }; return s.pb[s.part('armLow' + id)] >= 1 && s.pb[s.part('armUp' + id)] >= 0.99 && gone('tie'); }
+  wreckage() { // состояние узлов и агрегатов считается из деформаций и лопнувших балок
+    const S = this.S, o = OC, s = this.soft, { pd, pb, pm, pm0 } = s, i = n => s.part(n), bad = (n, d0, d1) => { const k = i(n); return k < 0 ? 0 : clamp(Math.max((pd[k] - d0) / (d1 - d0), pb[k] * 1.5), 0, 1); }, up = (k, v) => { if (v > S[o + k]) S[o + k] = v; }, held = n => { const k = i(n); return k < 0 || !pm0[k] ? 1 : pm[k] / pm0[k]; }, blk = s.ch.mon.eng, D = this.disp;
+    let shift = 0; for (const n of blk) shift += Math.hypot(D[n * 3], D[n * 3 + 1], D[n * 3 + 2]) / blk.length;
+    up(C.eng, clamp(Math.max((shift - 0.12) / 0.75, bad('engine', 0.01, 0.12), bad('head', 0.03, 0.3) * 0.5, held('engine') < 0.25 ? 0.7 : 0), 0, 1)); up(C.gbx, clamp(Math.max(bad('gearbox', 0.004, 0.07), (0.75 - held('gearbox')) * 1.2), 0, 1));
+    const cut = s.cut, broke = (n) => { const k = i(n); return k >= 0 && pb[k] > 0; }, dead = broke('driveshaft') && pb[i('driveshaft')] > 0.6 || (i('driveshaft') >= 0 && s.gone('driveshaft')); for (let w = 0; w < 4; w++) cut[w] = (i('shaft' + WHEEL[w]) >= 0 && broke('shaft' + WHEEL[w])) || (w > 1 && dead) ? 1 : 0;
+    this.leak = clamp(Math.max(bad('radiator', 0.03, 0.4), pb[i('coolantHose')] * 0.8, (0.6 - held('radiator')) * 1.2, bad('coolantTank', 0.05, 0.5) * 0.5), 0, 1); this.oilLeak = clamp(Math.max(bad('oilPan', 0.05, 0.4), bad('engine', 0.03, 0.2)), 0, 1); this.line = [0, 0]; for (let w = 0; w < 4; w++) if (broke('brakeHose' + WHEEL[w]) || s.off[w]) this.line[w === 0 || w === 3 ? 0 : 1] = 1;
+    let n = 0; for (const p of s.ch.parts) if (pm0[p.i] && !pm[p.i] && !/^(hub|disc|caliper|rim|tyre)/.test(p.base)) n++; for (let w = 0; w < 4; w++) n += s.off[w]; if (n > S[o + C.lost]) S[o + C.lost] = n;
+    let ds = 0; for (const [q, sd] of [[0, 'L'], [1, 'R']]) { const k = i('door' + sd), l = pb[k]; let bent = 0; for (const j of s.ch.byName['pillarB' + sd].n.slice(0, 4)) bent = Math.max(bent, Math.hypot(D[j * 3], D[j * 3 + 2])); ds += (s.gone('door' + sd) ? 3 : pm[k] < pm0[k] * 0.72 ? 2 : bent > 0.09 || pd[k] > 0.1 ? 1 : 0) * 4 ** q; } if (ds > S[o + C.doors]) S[o + C.doors] = ds; // 0 цела, 1 заклинена, 2 болтается, 3 оторвана
+    for (const g of GLASS) { const k = i(g), bit = 1 << GLASS.indexOf(g); if (k >= 0 && !(S[o + C.glass] & bit) && (pb[k] > 0.35 || s.gone(g))) { S[o + C.glass] |= bit; const a = s.ch.parts[k].n[0] * 3; this.emit('glass', s.p[a], s.p[a + 1], s.p[a + 2], k); } }
+  }
+  fluids(dt) { // жидкости, температура, шины и тормоза: меняются со временем
+    const S = this.S, o = OC, s = this.soft, load = S[o + C.thr] * S[o + C.rpm] / this.spec.redline, run = S[o + C.eng] < 1; if (this.leak > 0.02) S[o + C.cool] = Math.max(0, S[o + C.cool] - this.leak * 0.09 * dt); if (this.oilLeak > 0.02) S[o + C.oil] = Math.max(0, S[o + C.oil] - this.oilLeak * 0.05 * dt);
+    const T = S[o + C.temp], fan = (0.35 + Math.min(1, this.speed / 25)) * S[o + C.cool] * (1 - 0.7 * clamp(S[o + C.crush] / 0.5, 0, 1)); S[o + C.temp] = clamp(T + ((run ? 0.35 + load * 1.9 : 0) - fan * Math.max(0, T - 84) * 0.22 - (T - 20) * 0.0016) * dt, 20, 160);
+    if (T > 126 && run) S[o + C.eng] = Math.min(1, S[o + C.eng] + (T - 126) * 0.0035 * dt); if (S[o + C.oil] < 0.15 && run) S[o + C.eng] = Math.min(1, S[o + C.eng] + 0.03 * load * dt); for (let c = 0; c < 2; c++) if (this.line[c]) S[o + C.brk2 + c] = Math.max(0, S[o + C.brk2 + c] - 1.4 * dt);
+    for (let i = 0; i < 4; i++) { const k = s.part('tyre' + WHEEL[i]), w = i * 24, tp = o + C.tp + i; if (S[tp] === 1 && (s.pb[k] > 0.05 || s.wh[w + 19] > 13 || s.off[i] || S[o + C.susp + i] > 0.75)) { S[tp] = 0.999; const a = s.wn[w / 6] * 3; this.emit('puncture', s.p[a], s.p[a + 1], s.p[a + 2], i); } if (S[tp] < 1) S[tp] = Math.max(0, S[tp] - 0.8 * dt); }
   }
   off(part, a) { const S = this.S, q = OC + C.parts, p = this.soft.p; if (S[q] & (1 << part)) return; S[q] |= 1 << part; this.emit('part', p[a], p[a + 1], p[a + 2], part, this.speed); }
   carBox(b) { // прямоугольник кузова с учётом смятия
@@ -376,10 +400,14 @@ export class World {
   syncMech() { // положение подвижных частей целиком выводится из S
     const S = this.S; for (let i = 0; i < this.mech.length; i++) { const m = this.mech[i], v = S[OM + i * M.size]; if (m.box) m.box.y1 = m.h * (1 - v) + 0.02; else if (m.t === 'lift') m.deck.y = lerp(m.y0, m.y1, v); else if (m.t === 'bridge') { const [ox] = this.level.origin, l = (m.x1 - m.x0) * v; m.deck.on = v > 0.02 ? 1 : 0; m.deck.hx = l / 2; m.deck.x = ox + m.x0 + l / 2; m.deck.hz = m.w / 2; m.deck.y = 0.17; } }
   }
-  // ---------- краш-тест: разгон до заданной скорости и удар. what: wall, offset, pole, car
+  // ---------- краш-тест: разгон до заданной скорости и удар. Скорость всегда направлена к преграде (-Z), меняется только, чем повёрнута машина
   launch(kmh, what) {
-    this.S.set(this.init); this.SI.set(this.initI); const v = kmh / 3.6, S = this.S, { x, z } = TEST, X = { wall: x, offset: x + 55.8, pole: x + 85, car: x }[what], Z = { wall: z - 163, offset: z - 148.5, pole: z - 139.4, car: z - 120 }[what];
-    this.place(X, Z + Math.max(20, v * 1.1) + this.spec.body.L / 2, Math.PI, v); S[W.test] = 1; for (let i = 0; i < 16; i++) S[OB + i * B.size] = 0;
+    this.S.set(this.init); this.SI.set(this.initI); const v = kmh / 3.6, S = this.S, { x, z } = TEST, X = { offset: x + 55.8, pole: x + 85 }[what] ?? x, Z = { offset: z - 148.5, pole: z - 139.4, car: z - 120, roll: z - 60, drop: z - 60 }[what] ?? z - 163, L = this.spec.body, s = this.soft;
+    const yaw = { side: Math.PI / 2, rear: 0, corner: Math.PI - 0.62, roll: Math.PI / 2 }[what] ?? Math.PI, half = what === 'side' || what === 'roll' ? L.W / 2 : L.L / 2, near = what === 'side' || what === 'rear' || what === 'corner' ? 0.12 : 1.1; this.place(X, Z + Math.max(near < 1 ? 2.5 : 20, v * near) + half, yaw, yaw === Math.PI ? v : 0);
+    if (yaw !== Math.PI) { for (let i = 0; i < s.n; i++) s.v[i * 3 + 2] = -v; if (what === 'rear') s.om.fill(-v / this.spec.R); }
+    // переворот: машина летит боком и уже вращается вокруг продольной оси; падение: носом вниз с высоты v²/2g
+    if (what === 'roll' || what === 'drop') { const a = what === 'roll' ? -0.5 : -0.45, c = Math.cos(a), n = Math.sin(a), w = what === 'roll' ? -v * 0.45 : 0, h = what === 'roll' ? 0.75 : Math.min(3, v * v / 19.62), vy = what === 'drop' ? -Math.sqrt(Math.max(0, v * v - 19.62 * h)) : 0; for (let i = 0; i < s.n * 3; i += 3) { const y = s.p[i + 1] - S[OC + 1], d = s.p[i + 2] - S[OC + 2], Y = y * c - d * n, D = y * n + d * c; s.p[i + 1] = S[OC + 1] + Y + h; s.p[i + 2] = S[OC + 2] + D; s.v[i + 1] = -w * D + vy; s.v[i + 2] = (what === 'roll' ? -v : 0) + w * Y; } s.om.fill(0); }
+    if (yaw !== Math.PI || what === 'drop') this.assess(); S[W.test] = 1; for (let i = 0; i < 16; i++) S[OB + i * B.size] = 0;
     if (what === 'car') { const t = OT + NT * T.size; S[t] = 3; S[t + T.type] = 0; S[t + T.e] = -1; S[t + T.x] = x; S[t + T.y] = 0; S[t + T.z] = Z - 2.4; S[t + T.yaw] = Math.PI / 2; S[t + T.key] = -1; S[t + T.hue] = 0.4; }
     this.head = 0; this.ev.length = 0; this.snap();
   }
